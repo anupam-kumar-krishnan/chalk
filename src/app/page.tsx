@@ -9,6 +9,7 @@ const display = Space_Grotesk({
 const doc = Source_Serif_4({ subsets: ["latin"], weight: ["400", "600"] });
 
 const WORKSPACE = "/workspace";
+const DASHBOARD = "/dashboard";
 const focus =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fd0ff]";
 const btnPrimary = `inline-flex items-center rounded-lg bg-[#ff4d6d] px-5 py-3 font-medium text-[#16181d] transition hover:bg-[#ff6b85] ${focus}`;
@@ -573,7 +574,7 @@ export default function Page() {
             of your architecture, and you take it from there.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={WORKSPACE} className={btnPrimary}>
+            <Link href={DASHBOARD} className={btnPrimary}>
               Start a doc
             </Link>
             <a href="#how" className={btnGhost}>
@@ -750,7 +751,7 @@ export default function Page() {
           <h2 className="mx-auto max-w-2xl text-4xl font-bold md:text-5xl">
             Your next design doc, drawn as you write it.
           </h2>
-          <Link href={WORKSPACE} className={`mt-8 ${btnPrimary}`}>
+          <Link href={DASHBOARD} className={`mt-8 ${btnPrimary}`}>
             Start a doc
           </Link>
         </section>
