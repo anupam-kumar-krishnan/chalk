@@ -58,6 +58,32 @@ body { background:#16181d; color:#ece9e2; }
 @media(max-width:760px){.journey{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.stage4>*{transition:none}}
  .page-root { font-family:var(--font-body),sans-serif; }
+.hero-top{position:relative}
+.crew{display:none;position:absolute;inset:0;pointer-events:none;text-align:left}
+.crew .m{position:absolute;width:220px;height:100px}
+.crew .c1{--k:#ffffff;left:0;top:0;display:flex;align-items:flex-start;padding-top:30px}
+.crew .c2{--k:#ffffff;right:0;top:0}
+.crew .c3{--k:#ffffff;left:0;bottom:1rem}
+.crew .c4{--k:#ffffff;right:0;bottom:1rem;display:flex;align-items:flex-start;padding-top:30px}
+.crew .typed{display:inline-block;overflow:hidden;white-space:nowrap;width:16ch;font:14px/1.6 ui-monospace,monospace;color:var(--k);animation:typing16 7s linear infinite}
+.crew .c4 .typed{width:15ch;animation-name:typing15;animation-delay:1.5s}
+.crew .ink{overflow:visible}
+.crew .ink path{fill:none;stroke:var(--k);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 1;animation:ink 7s linear infinite both}
+.crew .ink text{fill:var(--k);font-size:14px;text-anchor:middle}
+.crew .cur{display:flex;white-space:nowrap}
+.crew .cur svg{width:16px;flex:none}
+.crew .cur path{fill:var(--k);stroke:none;animation:none;stroke-dasharray:none}
+.crew .cur b{margin-top:12px;padding:0 .5rem;border-radius:99px;background:var(--k);color:#16181d;font-size:12px}
+.crew .ink+.cur{position:absolute;left:0;top:0;offset-rotate:0deg;offset-anchor:0 0;offset-distance:100%;animation:follow 7s linear infinite both}
+.crew .c2 .cur{offset-path:path("M20 25H170V75H20V27")}
+.crew .c3 .cur{offset-path:path("M110 20C185 18 210 45 180 68C145 92 40 88 22 62C5 35 60 16 130 24");animation-delay:2s}
+.crew .c3 .ink path{animation-delay:2s}
+@keyframes ink{0%{stroke-dashoffset:1;opacity:1}55%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes follow{0%{offset-distance:0%}55%,100%{offset-distance:100%}}
+@keyframes typing16{0%{width:0}55%,92%{width:16ch}100%{width:0}}
+@keyframes typing15{0%{width:0}55%,92%{width:15ch}100%{width:0}}
+@media(min-width:1150px){.crew{display:block}.hero-top{padding-top:7rem}}
+@media(prefers-reduced-motion:reduce){.crew *{animation:none!important}}
 `;
 
 const START =
@@ -627,7 +653,7 @@ const plans = [
       "A few AI drafts a day",
     ],
     cta: "Start a doc",
-    href: "/workspace",
+    href: "/login",
   },
   {
     name: "Pro",
@@ -670,7 +696,7 @@ export default function Page() {
             ))}
           </div>
           <Link
-            href="/dashboard"
+            href="/workspace"
             className="rounded-full bg-[#ff4d6d] px-4 py-2 text-sm font-semibold text-[#16181d]"
           >
             Open workspace
@@ -679,25 +705,84 @@ export default function Page() {
       </header>
       <main className="[&>section+section]:border-t [&>section+section]:border-white/10 [&>section]:scroll-mt-24 [&>section]:py-24 md:[&>section]:py-36">
         <section className={wrap}>
-          <h1 className="text-center text-5xl font-bold leading-[1.02] tracking-tighter md:text-8xl">
-            Explain it in <span className="text-[#ff4d6d]">words.</span>
-            <br />
-            Draw it in <span className="text-[#ff4d6d]">seconds.</span>
-          </h1>
-          <p className="mx-auto mt-6 max-w-xl text-center text-lg text-[#9b9ca6]">
-            A docs and diagramming workspace where AI sketches the first draft
-            of your architecture, and you take it from there.
-          </p>
-          <div className="my-10 flex justify-center gap-3">
-            <Link href="/workspace" className={primary}>
-              Start a doc
-            </Link>
-            <a
-              href="#how"
-              className="rounded-full border border-white/15 px-6 py-3"
-            >
-              See how it works
-            </a>
+          <div className="hero-top">
+            <div className="crew" aria-hidden="true">
+              <div className="m c1">
+                <span className="typed">Add a queue here</span>
+                <span className="cur">
+                  <svg viewBox="0 0 16 16" width="16" height="16">
+                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
+                  </svg>
+                </span>
+              </div>
+              <div className="m c2">
+                <svg
+                  className="ink"
+                  viewBox="0 0 220 100"
+                  width="220"
+                  height="100"
+                >
+                  <path pathLength={1} d="M20 25H170V75H20V27" />
+                  <text x="98" y="55">
+                    Cache
+                  </text>
+                </svg>
+                <span className="cur">
+                  <svg viewBox="0 0 16 16" width="16" height="16">
+                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
+                  </svg>
+                </span>
+              </div>
+              <div className="m c3">
+                <svg
+                  className="ink"
+                  viewBox="0 0 220 100"
+                  width="220"
+                  height="100"
+                >
+                  <path
+                    pathLength={1}
+                    d="M110 20C185 18 210 45 180 68C145 92 40 88 22 62C5 35 60 16 130 24"
+                  />
+                  <text x="98" y="55">
+                    Idea
+                  </text>
+                </svg>
+                <span className="cur">
+                  <svg viewBox="0 0 16 16" width="16" height="16">
+                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
+                  </svg>
+                </span>
+              </div>
+              <div className="m c4">
+                <span className="typed">API -&gt; Database</span>
+                <span className="cur">
+                  <svg viewBox="0 0 16 16" width="16" height="16">
+                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+            <h1 className="text-center text-5xl font-bold leading-[1.02] tracking-tighter md:text-8xl">
+              Explain it in <span className="text-[#ff4d6d]">words.</span>
+              <br />
+              Draw it in <span className="text-[#ff4d6d]">seconds.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-center text-lg text-[#9b9ca6]">
+              A docs and diagramming workspace where AI sketches the first draft
+              of your architecture, and you take it from there.
+            </p>
+            <div className="my-10 flex justify-center gap-3">
+              <Link href="/login" className={primary}>
+                Start a doc
+              </Link>
+              <a
+                href="#how"
+                className="rounded-full border border-white/15 px-6 py-3"
+              >
+                See how it works
+              </a>
+            </div>
           </div>
           <LiveBoard />
         </section>
@@ -768,7 +853,7 @@ export default function Page() {
             ))}
           </div>
         </section>
-        <section id="faq" className="mx-auto max-w-6xl px-6">
+        <section id="faq" className="mx-auto max-w-3xl px-6">
           <h2 className={h2}>Questions</h2>
           {faqs.map(([q, a]) => (
             <details key={q} className="group border-b border-white/10 py-5">
@@ -784,8 +869,7 @@ export default function Page() {
           <div className="board-cta">
             <div className="paper">
               <h2 className={h2}>
-                Your next <span className="text-[#ff4d6d]">design doc</span>,
-                drawn as you write it.
+                Your next design doc, drawn as you write it.
               </h2>
               <code>
                 <mark>Idea -&gt; Design doc -&gt; Your team</mark>
