@@ -137,7 +137,7 @@ function LiveBoard() {
   const [text, setText] = useState(START);
   const [view, setView] = useState("Both");
   const [drawn, setDrawn] = useState(true);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0.75);
   const [tool, setTool] = useState(0);
   const { nodes, edges, w, h } = layout(text);
   const at = (n: string) => nodes.find((x) => x.name === n)!;
@@ -306,7 +306,7 @@ function LiveBoard() {
                   >
                     +
                   </button>
-                  <button onClick={() => setZoom(1)}>Reset</button>
+                  <button onClick={() => setZoom(0.75)}>Reset</button>
                 </div>
               </div>
               <div className="border-t border-white/10 p-3">
@@ -704,7 +704,7 @@ export default function Page() {
         </nav>
       </header>
       <main className="[&>section+section]:border-t [&>section+section]:border-white/10 [&>section]:scroll-mt-24 [&>section]:py-24 md:[&>section]:py-36">
-        <section className={wrap}>
+        <section className={`${wrap} !pt-8`}>
           <div className="hero-top">
             <div className="crew" aria-hidden="true">
               <div className="m c1">
@@ -772,7 +772,7 @@ export default function Page() {
               A docs and diagramming workspace where AI sketches the first draft
               of your architecture, and you take it from there.
             </p>
-            <div className="my-10 flex justify-center gap-3">
+            <div className="my-10 mb-35 flex justify-center gap-3">
               <Link href="/login" className={primary}>
                 Start a doc
               </Link>
@@ -869,7 +869,8 @@ export default function Page() {
           <div className="board-cta">
             <div className="paper">
               <h2 className={h2}>
-                Your next design doc, drawn as you write it.
+                Your next <span className="text-[#ff4d6d]">design doc</span>,
+                drawn as you <span className="text-[#ff4d6d]">write it</span>.
               </h2>
               <code>
                 <mark>Idea -&gt; Design doc -&gt; Your team</mark>
