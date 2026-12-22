@@ -122,11 +122,11 @@ export default function SignUp() {
           </div>
         </div>
 
-        <nav className="flex justify-center gap-5 text-xs text-[#8b8b93]">
+        {/* <nav className="flex justify-center gap-5 text-xs text-[#8b8b93]">
           <Link href="/">Home</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
-        </nav>
+        </nav> */}
       </section>
     </main>
   );

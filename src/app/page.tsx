@@ -647,21 +647,17 @@ const plans = [
     name: "Free",
     price: "₹0",
     note: "For trying Chalk out",
-    items: [
-      "Docs and diagrams",
-      "Unlimited chain syntax",
-      "A few AI drafts a day",
-    ],
+    items: ["Upto 3 docs", "Diagram in every doc", "Unlimited chain sytax"],
     cta: "Start a doc",
     href: "/login",
   },
   {
     name: "Pro",
     price: "₹499",
-    note: "per month, placeholder",
+    note: "per month",
     items: [
-      "Everything in Free",
-      "Many more AI drafts",
+      "Unlimited docs",
+      "AI diagrams drafts",
       "Priority for new features",
     ],
     cta: "Join the waitlist",
@@ -889,13 +885,16 @@ export default function Page() {
           <div className="board-cta">
             <div className="paper">
               <h2 className={h2}>
-                Your next <span className="text-[#ff4d6d]">design doc</span>,
-                drawn as you <span className="text-[#ff4d6d]">write it</span>.
+                Your next{" "}
+                <span className="whitespace-nowrap text-[#ff4d6d]">
+                  design doc
+                </span>
+                , drawn as you <span className="text-[#ff4d6d]">write it</span>.
               </h2>
               <code>
                 <mark>Idea -&gt; Design doc -&gt; Your team</mark>
               </code>
-              <Link href="/workspace" className={primary}>
+              <Link href="/login" className={primary}>
                 Start a doc
               </Link>
             </div>
