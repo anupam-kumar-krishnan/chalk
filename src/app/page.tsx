@@ -1,70 +1,633 @@
-import type { ReactNode } from "react";
+"use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Space_Grotesk, Source_Serif_4 } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { motion, MotionConfig } from "motion/react";
 
-const display = Space_Grotesk({
+const body = Instrument_Sans({ subsets: ["latin"], variable: "--font-body" });
+const head = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  variable: "--font-head",
 });
-const doc = Source_Serif_4({ subsets: ["latin"], weight: ["400", "600"] });
 
-const WORKSPACE = "/workspace";
-const DASHBOARD = "/dashboard";
-const focus =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8fd0ff]";
-const btnPrimary = `inline-flex items-center rounded-lg bg-[#ff4d6d] px-5 py-3 font-medium text-[#16181d] transition hover:bg-[#ff6b85] ${focus}`;
-const btnGhost = `inline-flex items-center rounded-lg border border-[#2c2f38] px-5 py-3 text-[#ece9e1] transition hover:border-[#9a9ca6] ${focus}`;
+const css = `
+h1,h2,h3 { font-family:var(--font-head),sans-serif; }
+html { scroll-behavior:smooth; }
+body { background:#16181d; color:#ece9e2; }
+:focus-visible { outline:2px solid #8ecdf7; outline-offset:3px; }
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+@keyframes flow{to{stroke-dashoffset:-14}}
+@keyframes grow{0%{transform:scaleX(0)}30%,90%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes type{0%{width:0}50%,90%{width:16ch}100%{width:0}}
+@keyframes pop{0%,10%{opacity:0;transform:translateY(8px)}35%,90%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes float{50%{transform:translateY(-6px);filter:drop-shadow(0 6px 6px #8ecdf766)}}
+.flow{stroke-dasharray:8 6;animation:flow .8s linear infinite}
+.grow{transform-origin:left;animation:grow 4s ease infinite}
+.type{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;width:16ch;animation:type 5s steps(16) infinite}
+.pop{animation:pop 5s ease infinite both}
+.float{animation:none}
+@media(prefers-reduced-motion:reduce){.flow,.grow,.type,.pop,.float{animation:none}}
+.board-cta{display:grid;grid-template-columns:1.1fr 1fr;text-align:left;border:1px solid #ffffff1a;border-radius:1.25rem;overflow:hidden;background:radial-gradient(#ffffff1f 1px,transparent 1px) 0 0/22px 22px,#1f2026}
+.paper{color:#ece9e2;padding:clamp(1.5rem,5vw,4rem)}
+.board-cta .paper h2{margin:0 0 1rem}
+.paper code{display:block;margin-bottom:2rem;font-size:14px;color:#9b9ca6}
+.paper code mark{background:#ff4d6d33;color:#ece9e2;padding:.25rem .5rem}
+.drawn{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2.5rem 1.5rem}
+.drawn span{width:min(100%,13rem);padding:.7rem;text-align:center;border:1px solid #ffffff40;border-radius:.6rem;background:#16181d;color:#ece9e2}
+.drawn i{position:relative;width:1px;height:3rem;background:#ffffff40}
+.drawn i::after{content:"";position:absolute;left:-3px;top:0;width:7px;height:7px;border-radius:50%;background:#ff4d6d;animation:signal 2.4s ease-in-out infinite}
+.drawn i~i::after{animation-delay:1.2s}
+@keyframes signal{0%{top:0;opacity:0}15%,40%{opacity:1}50%,100%{top:calc(100% - 7px);opacity:0}}
+@media(max-width:760px){.board-cta{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.drawn i::after{display:none}}
+.journey{display:grid;grid-template-columns:1fr 1.2fr;gap:2rem}
+.journey button{display:block;width:100%;text-align:left;font:inherit;color:#9b9ca6;background:none;border:0;border-left:2px solid #ffffff1a;padding:1.25rem 1.5rem;cursor:pointer}
+.journey button b{display:block;font-size:1.25rem;color:#ece9e2}
+.journey button[aria-current=step]{border-color:#ff4d6d;background:#1f2026}
+.stage4{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:30rem;padding:1.5rem;border:1px solid #ffffff1a;border-radius:1.25rem;background:radial-gradient(#ffffff1f 1px,transparent 1px) 0 0/22px 22px,#1f2026}
+.stage4>*{transition:opacity .5s,transform .5s}
+.stage4 code{padding:.6rem .9rem;border-radius:.5rem;background:#16181d;color:#8ecdf7;font-size:13px;margin-bottom:1.5rem}
+.stage4 span{width:min(100%,13rem);padding:.55rem;text-align:center;border:1px solid #ffffff40;border-radius:.6rem;background:#16181d}
+.stage4 i{width:1px;height:1.5rem;background:#9b9ca6}
+.stage4 h4{font-size:1.4rem;margin-bottom:1rem}
+.stage4 .n,.stage4 .x,.stage4 h4{opacity:0;transform:translateY(10px)}
+[data-s="1"] code{transform:translateY(7rem) scale(1.1)}
+[data-s="2"] .n,[data-s="3"] .n,[data-s="3"] .x,[data-s="4"] .n,[data-s="4"] .x,[data-s="4"] h4{opacity:1;transform:none}
+[data-s="3"] .sel{outline:2px solid #8ecdf7;outline-offset:4px}
+[data-s="4"] code{opacity:0}
+@media(max-width:760px){.journey{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.stage4>*{transition:none}}
+ .page-root { font-family:var(--font-body),sans-serif; }
+`;
 
-const steps = [
-  {
-    title: "Prompt",
-    text: "Describe a system in plain words, or write one chain per line in your doc: Customer -> Web app -> Orders API.",
-  },
-  {
-    title: "AI draft",
-    text: "Chalk turns it into boxes and arrows. Repeat a name and it stays one box with more arrows.",
-  },
-  {
-    title: "Your edits",
-    text: "Drag, rename, add icons, redraw an arrow. Undo and redo cover every change.",
-  },
-  {
-    title: "Shared doc",
-    text: "The diagram lives inside the doc that explains it, so the two never drift apart.",
-  },
+const START =
+  "Customer -> Web app -> Orders API -> Payments\nOrders API -> Inventory\nPayments -> Email receipt";
+
+function layout(text: string) {
+  const depth: Record<string, number> = {};
+  const edges: [string, string][] = [];
+  text.split("\n").forEach((line) => {
+    const names = line
+      .split("->")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    names.forEach((n, i) => {
+      depth[n] ??= 0;
+      if (i) edges.push([names[i - 1], n]);
+    });
+  });
+  const names = Object.keys(depth);
+  // longest path, bounded so loops can't run forever
+  for (let i = 1; i < names.length; i++)
+    edges.forEach(([a, b]) => {
+      depth[b] = Math.max(depth[b], Math.min(depth[a] + 1, names.length - 1));
+    });
+  const rows: number[] = [];
+  const nodes = names.map((name) => {
+    const d = depth[name],
+      r = (rows[d] = (rows[d] ?? -1) + 1);
+    return { name, x: 20 + r * 180, y: 20 + d * 84 };
+  });
+  return {
+    nodes,
+    edges,
+    w: Math.max(2, ...rows.map((r) => (r ?? 0) + 1)) * 180 + 20,
+    h: Math.max(1, rows.length) * 84,
+  };
+}
+
+const tools = [
+  "M6 4l12 7-5 1.5-2.5 5z",
+  "M5 5h14v14H5z",
+  "M12 4a8 8 0 100 16 8 8 0 000-16z",
+  "M6 18L18 6M9 6h9v9",
+  "M5 19L19 5",
+  "M4 20l1-4L16 5l3 3L8 19z",
+  "M4 7h10M9 7v11M14 12h6M17 12v6",
+  "M8 4v8M4 8h8M15 12a4 4 0 100 8 4 4 0 000-8zM18 19l3 3",
 ];
 
+function LiveBoard() {
+  const [text, setText] = useState(START);
+  const [view, setView] = useState("Both");
+  const [drawn, setDrawn] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const [tool, setTool] = useState(0);
+  const { nodes, edges, w, h } = layout(text);
+  const at = (n: string) => nodes.find((x) => x.name === n)!;
+  const box = "rounded-xl border border-white/10 bg-[#1f2026]";
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#16181d] text-left text-sm">
+        <div className="flex items-center justify-between border-b border-white/10 p-2">
+          <b className="px-2">Chalk</b>
+          <div className={`flex p-1 ${box}`}>
+            {["Doc", "Both", "Diagram"].map((v) => (
+              <button
+                key={v}
+                onClick={() => setView(v)}
+                aria-pressed={view === v}
+                className={`rounded-lg px-4 py-1 ${view === v ? "bg-[#ece9e2] text-[#16181d]" : "text-[#9b9ca6]"}`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <span className="w-12" />
+        </div>
+        <div className={`grid ${view === "Both" ? "md:grid-cols-2" : ""}`}>
+          {view !== "Diagram" && (
+            <div className="flex h-[520px] flex-col border-r-4 border-white/10 p-5">
+              <h3 className="text-2xl font-bold">Checkout service</h3>
+              <h3 className="mt-4 text-2xl font-bold">Checkout flow</h3>
+              <p className="my-3">
+                Write one chain per line, select it, then press the sparkle
+                button.
+              </p>
+              <textarea
+                aria-label="Flow chains"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                spellCheck={false}
+                className="flex-1 resize-none bg-transparent leading-10"
+              />
+              <div
+                className={`flex w-fit items-center gap-4 px-4 py-2 text-[#9b9ca6] ${box}`}
+              >
+                <span>+</span>
+                <b>T</b>
+                <span>≔</span>
+                <span>{"<>"}</span>
+                <button
+                  onClick={() => setDrawn(true)}
+                  aria-label="Draw diagram"
+                  className="text-[#ff4d6d]"
+                >
+                  ✦
+                </button>
+              </div>
+            </div>
+          )}
+          {view !== "Doc" && (
+            <div className="flex h-[520px] min-w-0 flex-col">
+              <div className="relative flex-1 overflow-hidden bg-[radial-gradient(#ffffff1f_1px,transparent_1px)] [background-size:24px_24px]">
+                <div className="absolute inset-0 overflow-auto py-4 pl-16 pr-3">
+                  {!drawn ? (
+                    <p className="flex h-full items-center justify-center text-center text-[#9b9ca6]">
+                      Describe a system below, or pick a tool to start drawing.
+                    </p>
+                  ) : (
+                    <svg
+                      viewBox={`0 0 ${w} ${h}`}
+                      className="mx-auto"
+                      style={{ width: `${zoom * 100}%`, maxWidth: w * zoom }}
+                      role="img"
+                      aria-label="Diagram of the flow"
+                    >
+                      <defs>
+                        <marker
+                          id="tip"
+                          viewBox="0 0 8 8"
+                          refX="7"
+                          refY="4"
+                          markerWidth="7"
+                          markerHeight="7"
+                          orient="auto"
+                        >
+                          <path d="M0 0L8 4L0 8z" fill="#9b9ca6" />
+                        </marker>
+                      </defs>
+                      {edges.map(([a, b], i) => {
+                        const p = at(a),
+                          q = at(b);
+                        return (
+                          <motion.path
+                            key={a + b + i}
+                            d={`M${p.x + 75} ${p.y + 40}C${p.x + 75} ${p.y + 72},${q.x + 75} ${q.y - 32},${q.x + 75} ${q.y}`}
+                            fill="none"
+                            stroke="#9b9ca6"
+                            strokeWidth={1.5}
+                            markerEnd="url(#tip)"
+                            initial={{ pathLength: 0 }}
+                            animate={{ pathLength: 1 }}
+                            transition={{ delay: i * 0.12 }}
+                          />
+                        );
+                      })}
+                      {nodes.map((n, i) => (
+                        <motion.g
+                          key={n.name}
+                          initial={{ opacity: 0, x: n.x, y: n.y }}
+                          animate={{ opacity: 1, x: n.x, y: n.y }}
+                          transition={{ delay: i * 0.08 }}
+                        >
+                          <rect
+                            width={150}
+                            height={40}
+                            rx={10}
+                            fill="#1f2026"
+                            stroke="#ece9e255"
+                          />
+                          <text
+                            x={75}
+                            y={25}
+                            textAnchor="middle"
+                            fill="#ece9e2"
+                            fontSize={13}
+                          >
+                            {n.name.slice(0, 20)}
+                          </text>
+                        </motion.g>
+                      ))}
+                    </svg>
+                  )}
+                </div>
+                <div
+                  className={`absolute left-3 top-3 flex flex-col p-1 ${box}`}
+                >
+                  {tools.map((d, i) => (
+                    <button
+                      key={d}
+                      onClick={() => setTool(i)}
+                      aria-label={`Tool ${i + 1}`}
+                      className={`rounded-lg p-2 ${tool === i ? "bg-white/10 text-[#ece9e2]" : "text-[#9b9ca6]"}`}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="size-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.5}
+                      >
+                        <path d={d} />
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+                <div
+                  className={`absolute bottom-3 right-3 flex gap-4 px-4 py-2 ${box}`}
+                >
+                  <button
+                    aria-label="Zoom out"
+                    onClick={() => setZoom(Math.max(0.5, zoom - 0.25))}
+                  >
+                    −
+                  </button>
+                  <span className="text-[#9b9ca6]">{zoom * 100}%</span>
+                  <button
+                    aria-label="Zoom in"
+                    onClick={() => setZoom(Math.min(2, zoom + 0.25))}
+                  >
+                    +
+                  </button>
+                  <button onClick={() => setZoom(1)}>Reset</button>
+                </div>
+              </div>
+              <div className="border-t border-white/10 p-3">
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Describe a system"
+                    placeholder="e.g. OAuth login flow with a mobile app and an auth server"
+                    className={`min-w-0 flex-1 px-3 ${box}`}
+                  />
+                  <button
+                    onClick={() => setDrawn(true)}
+                    className="rounded-xl bg-[#ff4d6d] px-4 py-2.5 font-semibold text-[#16181d]"
+                  >
+                    Generate diagram
+                  </button>
+                </div>
+                <div className="mt-2 flex gap-4 text-xs text-[#9b9ca6] underline">
+                  <button onClick={() => setDrawn(true)}>
+                    Draw from my doc
+                  </button>
+                  <button onClick={() => setDrawn(false)}>Clear canvas</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </MotionConfig>
+  );
+}
+
+function Views() {
+  const [view, setView] = useState("Both");
+  return (
+    <div>
+      <div className="inline-flex rounded-full bg-[#16181d] p-1 text-sm">
+        {["Doc", "Both", "Diagram"].map((v) => (
+          <button
+            key={v}
+            onClick={() => setView(v)}
+            aria-pressed={view === v}
+            className={`rounded-full px-5 py-1.5 ${view === v ? "bg-[#ece9e2] text-[#16181d]" : "text-[#9b9ca6]"}`}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4 flex h-28 gap-4 rounded-2xl bg-[#16181d] p-5">
+        {view !== "Diagram" && (
+          <motion.div layout className="flex-1 space-y-3">
+            {[90, 70, 80].map((w) => (
+              <div
+                key={w}
+                className="grow h-2.5 rounded bg-white/15"
+                style={{ width: `${w}%`, animationDelay: `${(90 - w) / 40}s` }}
+              />
+            ))}
+          </motion.div>
+        )}
+        {view !== "Doc" && (
+          <motion.div
+            layout
+            className="flex flex-1 items-center justify-center text-xs"
+          >
+            <span className="rounded-lg border border-white/25 px-3 py-2">
+              API
+            </span>
+            <span className="grow h-0.5 w-10 bg-[#ff4d6d]" />
+            <span className="rounded-lg border border-white/25 px-3 py-2">
+              DB
+            </span>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Draft() {
+  return (
+    <div>
+      <div className="rounded-xl bg-[#16181d] p-4 font-mono text-sm">
+        <span className="type">OAuth login flow</span>
+        <motion.span
+          className="text-[#ff4d6d]"
+          animate={{ opacity: [1, 0, 1] }}
+          transition={{ repeat: Infinity, duration: 1 }}
+        >
+          |
+        </motion.span>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        {["App", "Auth server", "Token"].map((t, i) => (
+          <span
+            key={t}
+            style={{ animationDelay: `${i * 0.4}s` }}
+            className="pop rounded-lg border border-[#ff9f43] px-3 py-1.5 text-[#ff9f43]"
+          >
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Canvas() {
+  const [p, setP] = useState({ x: 180, y: 15 });
+  return (
+    <svg viewBox="0 0 280 120" className="w-full">
+      <path
+        className="flow"
+        d={`M90 75L${p.x} ${p.y + 15}`}
+        stroke="#ff4d6d"
+        strokeWidth={2}
+      />
+      <rect
+        x={10}
+        y={60}
+        width={80}
+        height={30}
+        rx={8}
+        fill="#16181d"
+        stroke="#ece9e255"
+      />
+      <text x={50} y={79} textAnchor="middle" fill="#ece9e2" fontSize={12}>
+        API
+      </text>
+      <g
+        transform={`translate(${p.x} ${p.y})`}
+        className="cursor-grab touch-none"
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerMove={(e) => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect(),
+            k = 280 / r.width;
+          setP({
+            x: Math.max(100, Math.min(190, (e.clientX - r.left) * k - 45)),
+            y: Math.max(0, Math.min(90, (e.clientY - r.top) * k - 15)),
+          });
+        }}
+      >
+        <rect width={90} height={30} rx={8} fill="#16181d" stroke="#8ecdf7" />
+        <text x={45} y={19} textAnchor="middle" fill="#ece9e2" fontSize={12}>
+          Database
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+const icons = [
+  "M4 4h16v6H4zM4 14h16v6H4z",
+  "M7 18a4 4 0 010-8 6 6 0 0111 2 3 3 0 010 6z",
+  "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",
+  "M3 6h18v12H3zM3 7l9 7 9-7",
+  "M3 5h18v14H3zM3 10h18",
+  "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0",
+];
+const visuals = [
+  <Views key="v" />,
+  <svg key="g" viewBox="0 0 270 120" className="w-full">
+    <path
+      className="flow"
+      d="M100 60C135 60 135 25 170 25M100 60C135 60 135 95 170 95"
+      fill="none"
+      stroke="#ff4d6d"
+      strokeWidth="2"
+    />
+    <rect
+      x="10"
+      y="45"
+      width="90"
+      height="30"
+      rx="8"
+      fill="#16181d"
+      stroke="#ece9e255"
+    />
+    <text x="55.0" y="64" textAnchor="middle" fill="#ece9e2" fontSize="12">
+      Orders API
+    </text>
+    <rect
+      x="170"
+      y="10"
+      width="90"
+      height="30"
+      rx="8"
+      fill="#16181d"
+      stroke="#ece9e255"
+    />
+    <text x="215.0" y="29" textAnchor="middle" fill="#ece9e2" fontSize="12">
+      Payments
+    </text>
+    <rect
+      x="170"
+      y="80"
+      width="90"
+      height="30"
+      rx="8"
+      fill="#16181d"
+      stroke="#ece9e255"
+    />
+    <text x="215.0" y="99" textAnchor="middle" fill="#ece9e2" fontSize="12">
+      Inventory
+    </text>
+  </svg>,
+  <Draft key="d" />,
+  <Canvas key="c" />,
+  <div key="i" className="grid grid-cols-3 gap-3">
+    {icons.map((d, i) => (
+      <motion.div
+        key={d}
+        whileHover={{ y: -4 }}
+        className="flex aspect-square items-center justify-center rounded-2xl bg-[#16181d] text-[#ff9f43]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="float size-7"
+          style={{ animationDelay: `${i * 0.2}s` }}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path d={d} />
+        </svg>
+      </motion.div>
+    ))}
+  </div>,
+];
+
+const steps = [
+  ["Prompt", "Describe a system in plain words, or write one chain per line."],
+  [
+    "AI draft",
+    "Chalk turns it into boxes and arrows. Repeated names stay one box.",
+  ],
+  [
+    "Your edits",
+    "Drag, rename, add icons, redraw arrows. Undo and redo cover every change.",
+  ],
+  [
+    "Shared doc",
+    "The diagram lives inside the doc that explains it, so they never drift apart.",
+  ],
+];
+
+function Journey() {
+  const [s, setS] = useState(1);
+  const [auto, setAuto] = useState(true);
+  useEffect(() => {
+    if (!auto || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setS((v) => (v % 4) + 1), 4000);
+    return () => clearInterval(id);
+  }, [auto]);
+  return (
+    <div className="journey">
+      <div>
+        {steps.map(([t, d], i) => (
+          <button
+            key={t}
+            aria-current={s === i + 1 ? "step" : undefined}
+            onClick={() => {
+              setS(i + 1);
+              setAuto(false);
+            }}
+          >
+            <b>
+              {i + 1}. {t}
+            </b>
+            {d}
+          </button>
+        ))}
+      </div>
+      <div className="stage4" data-s={s} aria-hidden="true">
+        <h4>Checkout service</h4>
+        <code>Customer -&gt; Web app -&gt; Orders API</code>
+        <span className="n">Customer</span>
+        <i className="n"></i>
+        <span className="n">Web app</span>
+        <i className="n"></i>
+        <span className="n sel">Orders API</span>
+        <i className="x"></i>
+        <span className="x">Payments</span>
+      </div>
+    </div>
+  );
+}
+
+const features = [
+  [
+    "Docs that hold diagrams",
+    "Write and draw in one workspace. Switch between Doc, Both and Diagram views.",
+    "md:col-span-2",
+  ],
+  [
+    "Chains become graphs",
+    "Repeat a name and it stays one box with more arrows.",
+    "",
+  ],
+  [
+    "A first draft in seconds",
+    "Describe a flow in plain words, or point the AI at your doc.",
+    "",
+  ],
+  [
+    "A canvas you can move",
+    "Drag any box and arrows follow. Zoom, fit, undo and redo.",
+    "",
+  ],
+  [
+    "Icons for real systems",
+    "Servers, clouds, locks, mail, cards and more, ready to drop in.",
+    "",
+  ],
+];
 const prompts = [
   "OAuth login flow with a mobile app and an auth server",
   "Checkout service with payments, inventory and email receipts",
   "URL shortener with a cache and a database",
   "Notification system with a queue and workers",
 ];
-
-const tools = [
-  "Select",
-  "Rectangle",
-  "Ellipse",
-  "Arrow",
-  "Line",
-  "Pen",
-  "Text",
-  "Icons",
+const faqs = [
+  [
+    "Do I need AI to make a diagram?",
+    "No. Write chains like A -> B, or draw by hand.",
+  ],
+  [
+    "Can I change what the AI draws?",
+    "Yes. Drag, rename and redraw anything, with undo and redo.",
+  ],
+  [
+    "What can I draw by hand?",
+    "Rectangles, ellipses, arrows, lines, pen strokes, text and icons.",
+  ],
 ];
-
 const plans = [
-  // Placeholder tiers. Only publish this section once billing actually works.
   {
     name: "Free",
     price: "₹0",
     note: "For trying Chalk out",
     items: [
       "Docs and diagrams",
-      "Chain syntax, unlimited",
+      "Unlimited chain syntax",
       "A few AI drafts a day",
     ],
     cta: "Start a doc",
-    primary: false,
+    href: "/workspace",
   },
   {
     name: "Pro",
@@ -76,717 +639,176 @@ const plans = [
       "Priority for new features",
     ],
     cta: "Join the waitlist",
-    primary: true,
+    href: "#",
   },
 ];
-
-const faqs = [
-  {
-    q: "Do I need AI to make a diagram?",
-    a: "No. Write a chain like Orders API -> Inventory, select it and press the sparkle button. The AI prompt box is for when you would rather describe the system in words.",
-  },
-  {
-    q: "Can I change what the AI draws?",
-    a: "Yes. The result is a normal canvas. Drag any box, and the arrows follow.",
-  },
-  {
-    q: "What can I draw by hand?",
-    a: "Rectangles, ellipses, arrows, lines, freehand, text and a set of system icons such as servers, clouds, locks and cards.",
-  },
-];
-
-// Hand-drawn sketch mark: a wobbly box, an arrow, a wobbly circle. Original artwork, not a third-party logo.
-function ChalkMark({ className = "h-6 w-6" }: { className?: string }) {
-  return (
-    // <svg
-    //   viewBox="0 0 24 24"
-    //   className={className}
-    //   aria-hidden="true"
-    //   fill="none"
-    //   strokeWidth="1.6"
-    //   strokeLinecap="round"
-    //   strokeLinejoin="round"
-    // >
-    //   <path
-    //     d="M4 5.5C7 4.6 11 5.2 13 5C13.4 8 12.8 11 13.2 13.5C10 14 7 13.4 4.6 13.8C4.2 11 4.8 8 4 5.5Z"
-    //     stroke="#ece9e1"
-    //   />
-    //   <path
-    //     d="M9 14.5C9.6 17 11 19 13.2 19.4M12 17.6 13.4 19.4 11.3 20"
-    //     stroke="#ece9e1"
-    //   />
-    //   <path
-    //     d="M15.5 15.2C18 14.4 20.6 16 20.4 18.4C20.2 20.8 17.4 21.6 15.6 20.4C13.8 19.2 13.9 16 15.5 15.2Z"
-    //     stroke="#ff4d6d"
-    //   />
-    // </svg>
-    <svg
-      className={className}
-      aria-hidden="true"
-      fill="#FF4D6D"
-      version="1.1"
-      id="Layer_1"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 512 512"
-    >
-      <path d="M358.315,177.296L144.327,391.284c-11.609,11.609-11.609,30.497,0,42.106c10.407,10.407,26.662,11.477,38.281,3.224 l217.513-217.513L358.315,177.296z" />
-      <path d="M120.715,457.001c-12.985-12.985-19.115-30.264-18.408-47.309c-17.045,0.708-34.324-5.423-47.31-18.409 c-7.435-7.435-12.61-16.283-15.556-25.685l-12.837,47.647l72.147,72.147l47.647-12.837 C136.999,469.611,128.151,464.437,120.715,457.001z" />
-      <polygon points="16.583,450.447 0,512 61.552,495.417" />
-      <rect
-        x="361.415"
-        y="30.605"
-        transform="matrix(0.7071 -0.7071 0.7071 0.7071 29.1061 311.9788)"
-        width="59.458"
-        height="180.5"
-      />
-      <path d="M292.898,111.879L75.385,329.392c-8.253,11.619-7.184,27.873,3.224,38.281c11.609,11.609,30.497,11.609,42.106,0 l213.988-213.988L292.898,111.879z" />
-      <path d="M500.698,63.952l-52.65-52.65c-15.07-15.07-39.502-15.07-54.573,0l-11.313,11.313l107.223,107.223l11.313-11.313 C515.768,103.455,515.768,79.023,500.698,63.952z" />
-    </svg>
-  );
-}
-
-function HeroDemo() {
-  const edge = (d: string, i: number) => (
-    <path
-      key={d}
-      d={d}
-      pathLength={1}
-      className="chalk-edge"
-      style={{ animationDelay: `${0.5 + i * 0.25}s` }}
-      fill="none"
-      stroke="#9a9ca6"
-      strokeWidth={1.5}
-      markerEnd="url(#head)"
-    />
-  );
-  const node = (x: number, y: number, label: string, i: number) => (
-    <g
-      key={label}
-      className="chalk-node"
-      style={{ animationDelay: `${i * 0.25}s` }}
-    >
-      <rect
-        x={x}
-        y={y}
-        width={100}
-        height={36}
-        rx={8}
-        fill="#1e2026"
-        stroke="#2c2f38"
-      />
-      <text
-        x={x + 50}
-        y={y + 22}
-        textAnchor="middle"
-        fontSize={12}
-        fill="#ece9e1"
-      >
-        {label}
-      </text>
-    </g>
-  );
-  return (
-    <div className="grid overflow-hidden rounded-2xl border border-[#2c2f38] bg-[#1e2026] md:grid-cols-[1fr_1.15fr]">
-      <style>{`
-        .chalk-edge{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .5s ease-out forwards}
-        .chalk-node{opacity:0;animation:show .35s ease-out forwards}
-        @keyframes draw{to{stroke-dashoffset:0}} @keyframes show{to{opacity:1}}
-        @media (prefers-reduced-motion:reduce){.chalk-edge{stroke-dashoffset:0;animation:none}.chalk-node{opacity:1;animation:none}}
-      `}</style>
-      <div
-        className={`${doc.className} border-b border-[#2c2f38] p-6 md:border-b-0 md:border-r`}
-      >
-        <h3 className="text-2xl font-semibold text-[#ece9e1]">Checkout flow</h3>
-        <p className="mt-3 text-[#9a9ca6]">
-          Write one chain per line, select it, then press the sparkle button.
-        </p>
-        <p className="mt-4 rounded bg-[#ff4d6d]/15 px-2 py-1 text-[#ece9e1]">
-          Customer -&gt; Web app -&gt; Orders API -&gt; Payments
-        </p>
-        <p className="mt-2 rounded bg-[#ff4d6d]/15 px-2 py-1 text-[#ece9e1]">
-          Orders API -&gt; Inventory
-        </p>
-        <p className="mt-2 rounded bg-[#ff4d6d]/15 px-2 py-1 text-[#ece9e1]">
-          Payments -&gt; Email receipt
-        </p>
-      </div>
-      <svg
-        viewBox="0 0 520 210"
-        role="img"
-        aria-label="Diagram generated from the checkout flow chains"
-        className="w-full bg-[radial-gradient(#2c2f38_1px,transparent_1px)] [background-size:18px_18px] p-2"
-      >
-        <defs>
-          <marker
-            id="head"
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto"
-          >
-            <path d="M0 0 10 5 0 10z" fill="#9a9ca6" />
-          </marker>
-        </defs>
-        {[
-          node(10, 50, "Customer", 0),
-          node(140, 50, "Web app", 1),
-          node(270, 50, "Orders API", 2),
-          node(400, 50, "Payments", 3),
-          node(270, 150, "Inventory", 4),
-          node(400, 150, "Email receipt", 5),
-        ]}
-        {[
-          edge("M110 68H140", 0),
-          edge("M240 68H270", 1),
-          edge("M370 68H400", 2),
-          edge("M320 86V150", 3),
-          edge("M450 86V150", 4),
-        ]}
-      </svg>
-    </div>
-  );
-}
-
-// ---- Bento card animations -------------------------------------------------
-// Base styles are the finished, static state, so reduced-motion users see a complete picture.
-const bentoCss = `
-.b-pill{transform:translateX(6rem);animation:b-pill 9s ease-in-out infinite}
-.b-tab{animation:b-tab 9s linear infinite}
-@keyframes b-pill{0%,30%{transform:translateX(0)}33.3%,63.3%{transform:translateX(6rem)}66.6%,96.6%{transform:translateX(12rem)}100%{transform:translateX(0)}}
-@keyframes b-tab{0%,30%{color:#16181d}33.3%,100%{color:#9a9ca6}}
-
-.b-edge{stroke-dasharray:1;animation:b-edge 4s ease-in-out infinite backwards}
-@keyframes b-edge{0%{stroke-dashoffset:1}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
-
-.b-type{animation:b-type 6s steps(16,end) infinite}
-.b-caret{animation:b-blink 1s steps(1) infinite}
-.b-chip{animation:b-chip 6s ease-out infinite backwards}
-@keyframes b-type{0%{width:0}40%,90%{width:16ch}100%{width:0}}
-@keyframes b-blink{50%{opacity:0}}
-@keyframes b-chip{0%,40%{opacity:0;transform:translateY(4px)}50%,90%{opacity:1;transform:none}100%{opacity:0}}
-
-.b-bob{animation:b-bob 2.4s ease-in-out infinite}
-@keyframes b-bob{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
-
-.b-static{display:none}
-@media (prefers-reduced-motion:reduce){
-  .b-pill,.b-tab,.b-edge,.b-type,.b-caret,.b-chip,.b-bob{animation:none}
-  .b-live{display:none}.b-static{display:block}
-}`;
-
-function TabsLoop() {
-  return (
-    <div
-      className="relative mt-6 inline-flex rounded-lg border border-[#2c2f38] p-1 text-sm"
-      aria-hidden
-    >
-      <span className="b-pill absolute left-1 top-1 h-[calc(100%-0.5rem)] w-24 rounded-md bg-[#ece9e1]" />
-      {["Doc", "Both", "Diagram"].map((v, i) => (
-        <span
-          key={v}
-          className={`b-tab relative w-24 py-1.5 text-center ${v === "Both" ? "text-[#16181d]" : "text-[#9a9ca6]"}`}
-          style={{ animationDelay: `${-((3 - i) % 3) * 3}s` }}
-        >
-          {v}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function GraphLoop() {
-  const box = (x: number, y: number, label: string) => (
-    <g key={label}>
-      <rect
-        x={x}
-        y={y}
-        width={80}
-        height={26}
-        rx={7}
-        fill="#16181d"
-        stroke="#2c2f38"
-      />
-      <text
-        x={x + 40}
-        y={y + 17}
-        textAnchor="middle"
-        fontSize={11}
-        fill="#ece9e1"
-      >
-        {label}
-      </text>
-    </g>
-  );
-  return (
-    <svg
-      viewBox="0 0 220 90"
-      className="mt-4 w-full max-w-[220px]"
-      role="img"
-      aria-label="One Orders API box with arrows to Payments and Inventory"
-    >
-      <defs>
-        <marker
-          id="bhead"
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto"
-        >
-          <path d="M0 0 10 5 0 10z" fill="#9a9ca6" />
-        </marker>
-      </defs>
-      {box(6, 32, "Orders API")}
-      {box(134, 6, "Payments")}
-      {box(134, 58, "Inventory")}
-      <path
-        className="b-edge"
-        pathLength={1}
-        d="M86 45C110 45 110 19 134 19"
-        fill="none"
-        stroke="#9a9ca6"
-        strokeWidth={1.5}
-        markerEnd="url(#bhead)"
-      />
-      <path
-        className="b-edge"
-        pathLength={1}
-        style={{ animationDelay: "0.3s" }}
-        d="M86 45C110 45 110 71 134 71"
-        fill="none"
-        stroke="#9a9ca6"
-        strokeWidth={1.5}
-        markerEnd="url(#bhead)"
-      />
-    </svg>
-  );
-}
-
-function PromptLoop() {
-  return (
-    <>
-      <div className="mt-4 rounded bg-[#16181d] p-3 font-mono text-sm text-[#ece9e1]">
-        <span className="b-type inline-block max-w-full overflow-hidden whitespace-nowrap align-bottom">
-          OAuth login flow
-        </span>
-        <span className="b-caret text-[#ff4d6d]" aria-hidden>
-          |
-        </span>
-      </div>
-      <div
-        className="mt-3 flex flex-wrap gap-2 text-xs text-[#9a9ca6]"
-        aria-hidden
-      >
-        {["App", "Auth server", "Token"].map((c, i) => (
-          <span
-            key={c}
-            className="b-chip rounded-md border border-[#2c2f38] px-2 py-1"
-            style={{ animationDelay: `${i * 0.15}s` }}
-          >
-            {c}
-          </span>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function DragLoop() {
-  const stroke = {
-    fill: "none",
-    stroke: "#9a9ca6",
-    strokeWidth: 1.5,
-    markerEnd: "url(#dhead)",
-  } as const;
-  const rect = {
-    width: 60,
-    height: 28,
-    rx: 7,
-    fill: "#16181d",
-    stroke: "#2c2f38",
-  } as const;
-  const ease = {
-    calcMode: "spline",
-    keyTimes: "0;.5;1",
-    keySplines: ".45 0 .55 1;.45 0 .55 1",
-    dur: "4s",
-    repeatCount: "indefinite",
-  } as const;
-  return (
-    <svg
-      viewBox="0 0 220 100"
-      className="mt-4 w-full max-w-[220px]"
-      role="img"
-      aria-label="A box being dragged while its arrow follows"
-    >
-      <defs>
-        <marker
-          id="dhead"
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto"
-        >
-          <path d="M0 0 10 5 0 10z" fill="#9a9ca6" />
-        </marker>
-      </defs>
-      <rect x={10} y={32} {...rect} />
-      <text x={40} y={50} textAnchor="middle" fontSize={11} fill="#ece9e1">
-        API
-      </text>
-      <g className="b-live">
-        <line x1={70} y1={46} x2={150} y2={22} {...stroke}>
-          <animate attributeName="y2" values="22;78;22" {...ease} />
-        </line>
-        <rect x={150} y={8} {...rect}>
-          <animate attributeName="y" values="8;64;8" {...ease} />
-        </rect>
-        <text x={180} y={26} textAnchor="middle" fontSize={11} fill="#ece9e1">
-          <animate attributeName="y" values="26;82;26" {...ease} />
-          Database
-        </text>
-      </g>
-      <g className="b-static">
-        <line x1={70} y1={46} x2={150} y2={22} {...stroke} />
-        <rect x={150} y={8} {...rect} />
-        <text x={180} y={26} textAnchor="middle" fontSize={11} fill="#ece9e1">
-          Database
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-const iconPaths: Record<string, ReactNode> = {
-  Server: (
-    <>
-      <rect x="3" y="4" width="18" height="6" rx="1.5" />
-      <rect x="3" y="14" width="18" height="6" rx="1.5" />
-      <path d="M7 7h.01M7 17h.01" />
-    </>
-  ),
-  Cloud: (
-    <path d="M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9.5 4.25 4.25 0 0 0 7 18z" />
-  ),
-  Lock: (
-    <>
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </>
-  ),
-  Mail: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </>
-  ),
-  Card: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 10h18M7 15h4" />
-    </>
-  ),
-  User: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21a8 8 0 0 1 16 0" />
-    </>
-  ),
-};
-
-function IconWave() {
-  return (
-    <div className="mt-4 flex flex-wrap gap-2" aria-hidden>
-      {Object.entries(iconPaths).map(([name, path], i) => (
-        <span
-          key={name}
-          className="b-bob grid h-11 w-11 place-items-center rounded-lg border border-[#2c2f38] bg-[#16181d] text-[#8fd0ff]"
-          style={{ animationDelay: `${i * 0.15}s` }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width={22}
-            height={22}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.6}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {path}
-          </svg>
-        </span>
-      ))}
-    </div>
-  );
-}
+const wrap = "mx-auto max-w-6xl px-6";
+const h2 = "mb-16 text-3xl font-semibold tracking-tight md:text-5xl";
+const primary =
+  "inline-block rounded-full bg-[#ff4d6d] px-6 py-3 font-semibold text-[#16181d] transition hover:brightness-110";
 
 export default function Page() {
   return (
-    <div
-      className={`${display.className} min-h-screen bg-[#16181d] text-[#ece9e1] antialiased`}
-    >
-      <header className="sticky top-0 z-10 border-b border-[#2c2f38] bg-[#16181d]/90 backdrop-blur">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link
-            href="/"
-            className={`flex items-center gap-2 text-lg font-bold ${focus}`}
-          >
-            <ChalkMark />
+    <div className={`${body.variable} ${head.variable} antialiased page-root`}>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <header className="sticky top-3 z-10 px-3">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-white/10 bg-[#16181d]/80 py-2 pl-6 pr-2 backdrop-blur">
+          <a href="#" className="text-lg font-bold">
             Chalk
-          </Link>
-          <ul className="hidden gap-8 text-sm text-[#9a9ca6] md:flex">
+          </a>
+          <div className="hidden gap-7 text-sm text-[#9b9ca6] md:flex">
             {[
-              ["How it works", "#how"],
-              ["Features", "#features"],
-              ["Examples", "#examples"],
-              ["Pricing", "#pricing"],
-              ["FAQ", "#faq"],
-            ].map(([l, h]) => (
-              <li key={h}>
-                <a href={h} className={`hover:text-[#ece9e1] ${focus}`}>
-                  {l}
-                </a>
-              </li>
+              ["How it works", "how"],
+              ["Features", "features"],
+              ["Examples", "examples"],
+              ["Pricing", "pricing"],
+              ["FAQ", "faq"],
+            ].map(([l, id]) => (
+              <a key={id} href={`#${id}`} className="hover:text-[#ece9e2]">
+                {l}
+              </a>
             ))}
-          </ul>
+          </div>
           <Link
-            href={WORKSPACE}
-            className="rounded-lg border border-[#2c2f38] px-4 py-2 text-sm hover:border-[#9a9ca6]"
+            href="/dashboard"
+            className="rounded-full bg-[#ff4d6d] px-4 py-2 text-sm font-semibold text-[#16181d]"
           >
             Open workspace
           </Link>
         </nav>
       </header>
-
-      <main>
-        <section className="mx-auto max-w-6xl px-6 pb-20 pt-16 md:pt-24">
-          <h1 className="max-w-3xl text-5xl font-bold leading-[1.05] tracking-tight md:text-7xl">
-            Explain it in words. Draw it in seconds.
+      <main className="[&>section+section]:border-t [&>section+section]:border-white/10 [&>section]:scroll-mt-24 [&>section]:py-24 md:[&>section]:py-36">
+        <section className={wrap}>
+          <h1 className="text-center text-5xl font-bold leading-[1.02] tracking-tighter md:text-8xl">
+            Explain it in <span className="text-[#ff4d6d]">words.</span>
+            <br />
+            Draw it in <span className="text-[#ff4d6d]">seconds.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-[#9a9ca6]">
+          <p className="mx-auto mt-6 max-w-xl text-center text-lg text-[#9b9ca6]">
             A docs and diagramming workspace where AI sketches the first draft
             of your architecture, and you take it from there.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={DASHBOARD} className={btnPrimary}>
+          <div className="my-10 flex justify-center gap-3">
+            <Link href="/workspace" className={primary}>
               Start a doc
             </Link>
-            <a href="#how" className={btnGhost}>
+            <a
+              href="#how"
+              className="rounded-full border border-white/15 px-6 py-3"
+            >
               See how it works
             </a>
           </div>
-          <div className="mt-14">
-            <HeroDemo />
-          </div>
+          <LiveBoard />
         </section>
-
-        <section id="how" className="border-t border-[#2c2f38] py-20">
-          <div className="mx-auto max-w-6xl px-6">
-            <h2 className="max-w-xl text-3xl font-bold md:text-4xl">
-              From a sentence to a shared diagram
-            </h2>
-            <ol className="mt-12 grid gap-8 md:grid-cols-4">
-              {steps.map((s, i) => (
-                <li key={s.title} className="border-t-2 border-[#ff4d6d] pt-4">
-                  <p className="text-sm text-[#9a9ca6]">Step {i + 1}</p>
-                  <h3 className="mt-1 text-xl font-medium">{s.title}</h3>
-                  <p className="mt-2 text-[#9a9ca6]">{s.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
+        <section id="how" className={wrap}>
+          <h2 className={h2}>From a sentence to a shared diagram</h2>
+          <Journey />
         </section>
-
-        <section id="features" className="border-t border-[#2c2f38] py-20">
-          <style>{bentoCss}</style>
-          <div className="mx-auto max-w-6xl px-6">
-            <h2 className="max-w-xl text-3xl font-bold md:text-4xl">
-              Built for writing about systems
-            </h2>
-            <div className="mt-12 grid gap-4 md:grid-cols-6">
-              <article className="rounded-2xl border border-[#2c2f38] bg-[#1e2026] p-6 md:col-span-4">
-                <h3 className="text-xl font-medium">Docs that hold diagrams</h3>
-                <p className="mt-2 max-w-md text-[#9a9ca6]">
-                  Write the explanation and draw the system in the same
-                  workspace. Switch between three views as you work.
-                </p>
-                <TabsLoop />
+        <section id="features" className={wrap}>
+          <h2 className={h2}>Built for writing about systems</h2>
+          <div className="bento grid gap-6 md:grid-cols-3">
+            {features.map(([t, d, span], i) => (
+              <article
+                key={t}
+                className={`flex flex-col rounded-3xl border border-white/10 bg-[#1f2026] p-8 md:p-10 ${span}`}
+              >
+                <h3 className="mb-3 text-xl font-semibold">{t}</h3>
+                <p className="max-w-md text-[#9b9ca6]">{d}</p>
+                <div className="mt-auto pt-8">{visuals[i]}</div>
               </article>
-              <article className="rounded-2xl border border-[#2c2f38] bg-[#1e2026] p-6 md:col-span-2">
-                <h3 className="text-xl font-medium">Chains become graphs</h3>
-                <p className="mt-2 text-[#9a9ca6]">
-                  Repeat a name and it stays one box with more arrows.
-                </p>
-                <code className="mt-4 block rounded bg-[#16181d] p-3 text-sm text-[#8fd0ff]">
-                  Orders API -&gt; Inventory
-                </code>
-                <GraphLoop />
-              </article>
-              <article className="rounded-2xl border border-[#2c2f38] bg-[#1e2026] p-6 md:col-span-2">
-                <h3 className="text-xl font-medium">
-                  A first draft in seconds
-                </h3>
-                <p className="mt-2 text-[#9a9ca6]">
-                  Describe a flow in plain words, or point the AI at your doc.
-                </p>
-                <PromptLoop />
-              </article>
-              <article className="rounded-2xl border border-[#2c2f38] bg-[#1e2026] p-6 md:col-span-2">
-                <h3 className="text-xl font-medium">A canvas you can move</h3>
-                <p className="mt-2 text-[#9a9ca6]">
-                  Drag any box. Arrows follow. Zoom, fit, undo and redo.
-                </p>
-                <DragLoop />
-              </article>
-              <article className="rounded-2xl border border-[#2c2f38] bg-[#1e2026] p-6 md:col-span-2">
-                <h3 className="text-xl font-medium">Icons for real systems</h3>
-                <p className="mt-2 text-[#9a9ca6]">
-                  Servers, clouds, locks, mail, cards and more, ready to drop
-                  in.
-                </p>
-                <IconWave />
-              </article>
-            </div>
-            <ul
-              className="mt-8 flex flex-wrap gap-2 text-sm text-[#9a9ca6]"
-              aria-label="Drawing tools"
-            >
-              {tools.map((t) => (
-                <li
-                  key={t}
-                  className="rounded-full border border-[#2c2f38] px-3 py-1"
+            ))}
+          </div>
+          <p className="mt-6 text-[#9b9ca6]">
+            Tools: select, rectangle, ellipse, arrow, line, pen, text and icons.
+          </p>
+        </section>
+        <section id="examples" className={wrap}>
+          <h2 className={h2}>Start from a prompt</h2>
+          <ul className="border-t border-white/10">
+            {prompts.map((p) => (
+              <li key={p} className="border-b border-white/10">
+                <Link
+                  href={`/workspace?prompt=${encodeURIComponent(p)}`}
+                  className="block py-8 text-lg transition-all hover:pl-4 hover:text-[#ff9f43] md:text-2xl"
                 >
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
+                  {p}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
-
-        <section id="examples" className="border-t border-[#2c2f38] py-20">
-          <div className="mx-auto max-w-6xl px-6">
-            <h2 className="max-w-xl text-3xl font-bold md:text-4xl">
-              Start from a prompt
-            </h2>
-            <p className="mt-3 max-w-lg text-[#9a9ca6]">
-              Pick one, open the workspace and press Generate diagram.
-            </p>
-            <ul className="mt-8 grid gap-3 md:grid-cols-2">
-              {prompts.map((p) => (
-                <li key={p}>
-                  <Link
-                    href={`${WORKSPACE}?prompt=${encodeURIComponent(p)}`}
-                    className={`block rounded-xl border border-[#2c2f38] bg-[#1e2026] p-5 transition hover:border-[#ff4d6d] ${focus}`}
-                  >
-                    {p}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="pricing" className="border-t border-[#2c2f38] py-20">
-          <div className="mx-auto max-w-6xl px-6">
-            <h2 className="max-w-xl text-3xl font-bold md:text-4xl">
-              Free to start
-            </h2>
-            <div className="mt-10 grid gap-4 md:grid-cols-2">
-              {plans.map((p) => (
-                <article
-                  key={p.name}
-                  className={`rounded-2xl border p-8 ${p.primary ? "border-[#ff4d6d] bg-[#1e2026]" : "border-[#2c2f38]"}`}
+        <section id="pricing" className={wrap}>
+          <h2 className={h2}>Free to start</h2>
+          <div className="grid gap-8 md:grid-cols-2">
+            {plans.map((p) => (
+              <div
+                key={p.name}
+                className={`rounded-3xl border p-8 ${p.name === "Pro" ? "border-[#ff4d6d] bg-[#1f2026]" : "border-white/10"}`}
+              >
+                <h3 className="text-xl">{p.name}</h3>
+                <p className="mt-3 text-5xl font-bold">{p.price}</p>
+                <p className="text-sm text-[#9b9ca6]">{p.note}</p>
+                <ul className="my-8 space-y-2 text-[#9b9ca6]">
+                  {p.items.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+                <Link
+                  href={p.href}
+                  className={
+                    p.name === "Pro"
+                      ? primary
+                      : "inline-block rounded-full border border-white/15 px-6 py-3"
+                  }
                 >
-                  <h3 className="text-xl font-medium">{p.name}</h3>
-                  <p className="mt-3 text-4xl font-bold">{p.price}</p>
-                  <p className="text-sm text-[#9a9ca6]">{p.note}</p>
-                  <ul className="mt-6 space-y-2 text-[#9a9ca6]">
-                    {p.items.map((i) => (
-                      <li key={i}>{i}</li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={WORKSPACE}
-                    className={`mt-8 ${p.primary ? btnPrimary : btnGhost}`}
-                  >
-                    {p.cta}
-                  </Link>
-                </article>
-              ))}
-            </div>
+                  {p.cta}
+                </Link>
+              </div>
+            ))}
           </div>
         </section>
-
-        <section id="faq" className="border-t border-[#2c2f38] py-20">
-          <div className="mx-auto max-w-3xl px-6">
-            <h2 className="text-3xl font-bold md:text-4xl">Questions</h2>
-            <div className="mt-8 divide-y divide-[#2c2f38] border-y border-[#2c2f38]">
-              {faqs.map((f) => (
-                <details key={f.q} className="group py-5">
-                  <summary
-                    className={`flex cursor-pointer list-none items-center justify-between text-lg ${focus}`}
-                  >
-                    {f.q}
-                    <span
-                      className="text-[#9a9ca6] transition group-open:rotate-45"
-                      aria-hidden
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 max-w-xl text-[#9a9ca6]">{f.a}</p>
-                </details>
-              ))}
+        <section id="faq" className="mx-auto max-w-6xl px-6">
+          <h2 className={h2}>Questions</h2>
+          {faqs.map(([q, a]) => (
+            <details key={q} className="group border-b border-white/10 py-5">
+              <summary className="flex cursor-pointer list-none justify-between text-lg">
+                {q}
+                <span className="transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="pt-3 text-[#9b9ca6]">{a}</p>
+            </details>
+          ))}
+        </section>
+        <section className={`${wrap} text-center`}>
+          <div className="board-cta">
+            <div className="paper">
+              <h2 className={h2}>
+                Your next <span className="text-[#ff4d6d]">design doc</span>,
+                drawn as you write it.
+              </h2>
+              <code>
+                <mark>Idea -&gt; Design doc -&gt; Your team</mark>
+              </code>
+              <Link href="/workspace" className={primary}>
+                Start a doc
+              </Link>
+            </div>
+            <div className="drawn" aria-hidden="true">
+              <span>Idea</span>
+              <i></i>
+              <span>Design doc</span>
+              <i></i>
+              <span>Your team</span>
             </div>
           </div>
-        </section>
-
-        <section className="border-t border-[#2c2f38] py-24 text-center">
-          <h2 className="mx-auto max-w-2xl text-4xl font-bold md:text-5xl">
-            Your next design doc, drawn as you write it.
-          </h2>
-          <Link href={DASHBOARD} className={`mt-8 ${btnPrimary}`}>
-            Start a doc
-          </Link>
         </section>
       </main>
-
-      <footer className="border-t border-[#2c2f38] py-8 text-sm text-[#9a9ca6]">
-        <div className="mx-auto flex max-w-6xl justify-between px-6">
-          <span className="flex gap-3">
-            {" "}
-            <svg
-              className="h-5 w-5"
-              aria-hidden="true"
-              fill="#FF4D6D"
-              version="1.1"
-              id="Layer_1"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 512 512"
-            >
-              <path d="M358.315,177.296L144.327,391.284c-11.609,11.609-11.609,30.497,0,42.106c10.407,10.407,26.662,11.477,38.281,3.224 l217.513-217.513L358.315,177.296z" />
-              <path d="M120.715,457.001c-12.985-12.985-19.115-30.264-18.408-47.309c-17.045,0.708-34.324-5.423-47.31-18.409 c-7.435-7.435-12.61-16.283-15.556-25.685l-12.837,47.647l72.147,72.147l47.647-12.837 C136.999,469.611,128.151,464.437,120.715,457.001z" />
-              <polygon points="16.583,450.447 0,512 61.552,495.417" />
-              <rect
-                x="361.415"
-                y="30.605"
-                transform="matrix(0.7071 -0.7071 0.7071 0.7071 29.1061 311.9788)"
-                width="59.458"
-                height="180.5"
-              />
-              <path d="M292.898,111.879L75.385,329.392c-8.253,11.619-7.184,27.873,3.224,38.281c11.609,11.609,30.497,11.609,42.106,0 l213.988-213.988L292.898,111.879z" />
-              <path d="M500.698,63.952l-52.65-52.65c-15.07-15.07-39.502-15.07-54.573,0l-11.313,11.313l107.223,107.223l11.313-11.313 C515.768,103.455,515.768,79.023,500.698,63.952z" />
-            </svg>
-            Chalk
-          </span>
-          <span>Built by Anupam Kumar Krishnan</span>
-        </div>
+      <footer
+        className={`${wrap} flex justify-between border-t border-white/10 py-8 text-sm text-[#9b9ca6]`}
+      >
+        <span>Chalk</span>
+        <span>Built by Anupam Kumar Krishnan</span>
       </footer>
     </div>
   );
