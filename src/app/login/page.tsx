@@ -2,6 +2,9 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { FcGoogle } from "react-icons/fc";
+import { createAuthClient } from "better-auth/react";
+
+const authClient = createAuthClient();
 
 const css = `
 .glow{background:
@@ -22,6 +25,16 @@ export default function Login() {
     // Connect your auth provider here.
     notReady();
   }
+
+  async function googleSignIn() {
+    setNote("");
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/dashboard",
+    });
+    if (error) setNote(error.message ?? "Google sign-in failed.");
+  }
+
   const field =
     "w-full rounded-xl bg-[#18181b] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#ff4d6d]";
   const social =
@@ -52,7 +65,7 @@ export default function Login() {
           </Link>
           <h1 className="pb-4 text-2xl font-bold">Sign in</h1>
 
-          <button type="button" onClick={notReady} className={social}>
+          <button type="button" onClick={googleSignIn} className={social}>
             <span className="flex items-center justify-center gap-2">
               <FcGoogle aria-hidden="true" size={18} />
               Sign in with Google
