@@ -19,12 +19,18 @@ filter:blur(30px);animation:drift 12s ease-in-out infinite alternate}
 export default function SignUp() {
   const [show, setShow] = useState(false);
   const [note, setNote] = useState("");
-  const notReady = () => setNote("Sign-up isn’t connected yet.");
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    // Connect your auth provider here.
-    notReady();
-  }
+ async function submit(e: FormEvent<HTMLFormElement>) {
+   e.preventDefault();
+   setNote("");
+   const data = new FormData(e.currentTarget);
+   const { error } = await authClient.signUp.email({
+     name: String(data.get("name")),
+     email: String(data.get("email")),
+     password: String(data.get("password")),
+   });
+   if (error) return setNote(error.message ?? "Sign-up failed.");
+   window.location.href = "/dashboard";
+ }
 
   async function googleSignIn() {
     setNote("");
