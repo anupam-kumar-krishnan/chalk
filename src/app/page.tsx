@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { motion, MotionConfig } from "motion/react";
+import { createAuthClient } from "better-auth/react";
+const authClient = createAuthClient();
 
 const body = Instrument_Sans({ subsets: ["latin"], variable: "--font-body" });
 const head = Bricolage_Grotesque({
@@ -403,7 +405,7 @@ function Draft() {
           <span
             key={t}
             style={{ animationDelay: `${i * 0.4}s` }}
-            className="pop rounded-lg border border-[#ff9f43] px-3 py-1.5 text-[#ff9f43]"
+            className="pop rounded-lg border border-[#ff4d6d] px-3 py-1.5 text-[#ff4d6d]"
           >
             {t}
           </span>
@@ -449,7 +451,7 @@ function Canvas() {
           });
         }}
       >
-        <rect width={90} height={30} rx={8} fill="#16181d" stroke="#8ecdf7" />
+        <rect width={90} height={30} rx={8} fill="#16181d" stroke="#ff4d6d" />
         <text x={45} y={19} textAnchor="middle" fill="#ece9e2" fontSize={12}>
           Database
         </text>
@@ -520,7 +522,7 @@ const visuals = [
       <motion.div
         key={d}
         whileHover={{ y: -4 }}
-        className="flex aspect-square items-center justify-center rounded-2xl bg-[#16181d] text-[#ff9f43]"
+        className="flex aspect-square items-center justify-center rounded-2xl bg-[#16181d] text-[#ff4d6d]"
       >
         <svg
           viewBox="0 0 24 24"
@@ -670,6 +672,7 @@ const primary =
   "inline-block rounded-full bg-[#ff4d6d] px-6 py-3 font-semibold text-[#16181d] transition hover:brightness-110";
 
 export default function Page() {
+  const { data: session, isPending } = authClient.useSession();
   return (
     <div className={`${body.variable} ${head.variable} antialiased page-root`}>
       <style dangerouslySetInnerHTML={{ __html: css }} />
@@ -712,10 +715,10 @@ export default function Page() {
             ))}
           </div>
           <Link
-            href="/workspace"
-            className="rounded-full bg-[#ff4d6d] px-4 py-2 text-sm font-semibold text-[#16181d]"
+            href={session ? "/dashboard" : "/login"}
+            className={`rounded-full bg-[#ff4d6d] px-4 py-2 text-sm font-semibold text-[#16181d] ${isPending ? "invisible" : ""}`}
           >
-            Open workspace
+            {session ? "Open Dashboard" : "Log in"}
           </Link>
         </nav>
       </header>
@@ -789,7 +792,10 @@ export default function Page() {
               of your architecture, and you take it from there.
             </p>
             <div className="my-10 mb-35 flex justify-center gap-3">
-              <Link href="/login" className={primary}>
+              <Link
+                href={session ? "/dashboard" : "/login"}
+                className={primary}
+              >
                 Start a doc
               </Link>
               <a
@@ -831,7 +837,7 @@ export default function Page() {
               <li key={p} className="border-b border-white/10">
                 <Link
                   href={`/workspace?prompt=${encodeURIComponent(p)}`}
-                  className="block py-8 text-lg transition-all hover:pl-4 hover:text-[#ff9f43] md:text-2xl"
+                  className="block py-8 text-lg transition-all hover:pl-4 hover:text-[#ff4d6d] md:text-2xl"
                 >
                   {p}
                 </Link>
@@ -869,7 +875,7 @@ export default function Page() {
             ))}
           </div>
         </section>
-        <section id="faq" className="mx-auto max-w-3xl px-6">
+        <section id="faq" className="mx-auto max-w-6xl px-6">
           <h2 className={h2}>Questions</h2>
           {faqs.map(([q, a]) => (
             <details key={q} className="group border-b border-white/10 py-5">
