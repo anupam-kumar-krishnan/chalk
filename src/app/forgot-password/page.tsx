@@ -1,6 +1,8 @@
 "use client";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { createAuthClient } from "better-auth/react";
+const authClient = createAuthClient();
 
 const css = `
 .glow{background:
@@ -14,10 +16,19 @@ filter:blur(30px);animation:drift 12s ease-in-out infinite alternate}
 
 export default function ForgotPassword() {
   const [note, setNote] = useState("");
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // Send the reset email with your auth provider here.
-    setNote("Password reset isn’t connected yet.");
+    const email = String(new FormData(e.currentTarget).get("email"));
+    setNote("Sending…");
+    const { error } = await authClient.requestPasswordReset({
+      email,
+      redirectTo: "/reset-password",
+    });
+    setNote(
+      error
+        ? (error.message ?? "Couldn’t send the link.")
+        : "If that email has an account, a reset link is on its way.",
+    );
   }
   const field =
     "w-full rounded-xl bg-[#18181b] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#ff4d6d]";

@@ -8,6 +8,7 @@ import { createAuthClient } from "better-auth/react";
 
 const authClient = createAuthClient();
 const WORKSPACE = "/workspace";
+const FILE_LIMIT = 3;
 
 const Icon = ({ children }: { children: React.ReactNode }) => (
   <svg
@@ -33,6 +34,9 @@ export default function Dashboard() {
   const docs = [
     { id: "current", title: title.trim() || "Untitled", href: WORKSPACE },
   ];
+
+  const used = Math.min(docs.length, FILE_LIMIT);
+  const full = docs.length >= FILE_LIMIT;
 
   const invite = async () => {
     try {
@@ -78,15 +82,54 @@ export default function Dashboard() {
         </nav>
 
         <div className="mt-auto space-y-2">
-          <Link
-            href={WORKSPACE}
-            className="flex items-center justify-center gap-2 rounded-lg bg-pop px-4 py-2.5 text-sm font-medium text-ink transition hover:opacity-90"
-          >
-            <Icon>
-              <path d="M12 5v14M5 12h14" />
-            </Icon>
-            New file
-          </Link>
+          {/* file usage */}
+          <div className="px-1 pb-2">
+            <div className="mb-2 flex justify-between text-sm">
+              <span className="text-paper">Files used</span>
+              <span className="text-mute">
+                {used} of {FILE_LIMIT}
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="Files used"
+              aria-valuemin={0}
+              aria-valuemax={FILE_LIMIT}
+              aria-valuenow={used}
+              className="h-1.5 overflow-hidden rounded-full bg-line"
+            >
+              <div
+                className="h-full rounded-full bg-pop transition-all"
+                style={{ width: `${(used / FILE_LIMIT) * 100}%` }}
+              />
+            </div>
+            {full && (
+              <p className="mt-2 text-xs text-mute">File limit reached.</p>
+            )}
+          </div>
+
+          {full ? (
+            <button
+              type="button"
+              disabled
+              className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-line px-4 py-2.5 text-sm font-medium text-mute"
+            >
+              <Icon>
+                <path d="M12 5v14M5 12h14" />
+              </Icon>
+              New file
+            </button>
+          ) : (
+            <Link
+              href={WORKSPACE}
+              className="flex items-center justify-center gap-2 rounded-lg bg-pop px-4 py-2.5 text-sm font-medium text-ink transition hover:opacity-90"
+            >
+              <Icon>
+                <path d="M12 5v14M5 12h14" />
+              </Icon>
+              New file
+            </Link>
+          )}
           <button
             type="button"
             onClick={async () => {
