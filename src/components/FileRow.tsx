@@ -1,0 +1,207 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+
+export type FileItem = {
+  id: string;
+  title: string;
+  updated_at: string;
+  isOwner: boolean;
+};
+
+const Icon = ({ d }: { d: string }) => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="shrink-0"
+    aria-hidden
+  >
+    <path d={d} />
+  </svg>
+);
+
+const icons = {
+  file: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2",
+  rename: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  invite:
+    "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+};
+
+const btn =
+  "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-mute hover:bg-line hover:text-paper";
+
+export default function FileRow({
+  file,
+  onChange,
+  toast,
+}: {
+  file: FileItem;
+  onChange: () => Promise<void>;
+  toast: (message: string) => void;
+}) {
+  const [mode, setMode] = useState<"view" | "rename" | "invite" | "delete">(
+    "view",
+  );
+  const [value, setValue] = useState("");
+  const [note, setNote] = useState("");
+  const [newTitle, setNewTitle] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const url = `/api/files/${file.id}`;
+
+  const open = (next: typeof mode, initial = "") => {
+    setMode(next);
+    setValue(initial);
+    setNote("");
+  };
+
+  const send = async (path: string, method: string, body?: object) => {
+    try {
+      const res = await fetch(path, {
+        method,
+        body: body && JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+      toast(data.error ?? `Something went wrong (error ${res.status}).`);
+    } catch {
+      toast("Couldn't reach the server. Try again.");
+    }
+    return null;
+  };
+
+  // close the form and show the toast right away; a failure replaces the toast
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const input = value.trim();
+    if (!input) return;
+    const action = mode;
+    open("view");
+
+    if (action === "rename") {
+      setNewTitle(input);
+      toast("File renamed!");
+      if (await send(url, "PATCH", { title: input })) await onChange();
+      setNewTitle(null);
+    } else {
+      toast("Invite sent!");
+      const result = await send(`${url}/invite`, "POST", { email: input });
+      if (result && !result.sent) {
+        toast("Editor added, but the email didn't send.");
+        setNote(`Share this link with ${input}: ${result.link}`);
+      }
+    }
+  };
+
+  const remove = async () => {
+    setDeleting(true);
+    toast("File deleted!");
+    if (await send(url, "DELETE")) return onChange();
+    setDeleting(false);
+    open("view");
+  };
+
+  if (deleting) return null;
+
+  return (
+    <li className="border-b border-line">
+      <div className="flex flex-wrap items-center gap-3 px-1 py-3">
+        {mode === "rename" || mode === "invite" ? (
+          <form
+            onSubmit={submit}
+            className="flex min-w-0 flex-1 items-center gap-2"
+          >
+            <input
+              autoFocus
+              required
+              type={mode === "invite" ? "email" : "text"}
+              aria-label={mode === "invite" ? "Editor's email" : "File name"}
+              placeholder={mode === "invite" ? "Editor's email" : "File name"}
+              maxLength={mode === "rename" ? 120 : undefined}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && open("view")}
+              className="min-w-0 flex-1 rounded-md border border-line bg-panel px-3 py-1.5"
+            />
+            <button className={btn}>
+              {mode === "invite" ? "Invite" : "Save"}
+            </button>
+            <button type="button" onClick={() => open("view")} className={btn}>
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <>
+            <span className="text-mute">
+              <Icon d={icons.file} />
+            </span>
+            <Link
+              href={`/workspace?id=${file.id}`}
+              className="min-w-0 flex-1 truncate py-1 font-medium hover:underline"
+            >
+              {newTitle ?? file.title}
+            </Link>
+            <time
+              dateTime={file.updated_at}
+              className="flex items-center gap-1.5 text-sm text-mute"
+            >
+              <Icon d={icons.clock} />
+              Edited{" "}
+              {new Date(file.updated_at).toLocaleString(undefined, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </time>
+            {mode === "delete" ? (
+              <>
+                <button
+                  onClick={remove}
+                  className="rounded-md bg-pop px-3 py-1.5 text-sm font-medium text-ink"
+                >
+                  Delete permanently
+                </button>
+                <button onClick={() => open("view")} className={btn}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => open("rename", newTitle ?? file.title)}
+                  className={btn}
+                >
+                  <Icon d={icons.rename} />
+                  Rename
+                </button>
+                {file.isOwner && (
+                  <>
+                    <button onClick={() => open("invite")} className={btn}>
+                      <Icon d={icons.invite} />
+                      Invite to edit
+                    </button>
+                    <button onClick={() => open("delete")} className={btn}>
+                      <Icon d={icons.trash} />
+                      Delete
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </div>
+      {note && (
+        <p role="status" className="px-1 pb-3 text-sm text-mute">
+          {note}
+        </p>
+      )}
+    </li>
+  );
+}

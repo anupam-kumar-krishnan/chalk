@@ -8,6 +8,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@reduxjs/toolkit": "^2.5.0",
     "@tiptap/extension-image": "^2.27.3",
     "@tiptap/extension-link": "^2.27.3",
