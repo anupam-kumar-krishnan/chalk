@@ -3,6 +3,8 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { setDoc, setTitle } from "@/store/docSlice";
+import { addShape, deleteShape, selectShape } from "@/store/canvasSlice";
+import { Shape } from "@/lib/types";
 
 // plain text of the note, one line per block
 const toText = (html: string) =>
@@ -14,6 +16,9 @@ const toText = (html: string) =>
 export default function FileSync({ children }: { children: ReactNode }) {
   const { title, content } = useSelector((s: RootState) => s.doc);
   const dispatch = useDispatch();
+  const shapes = useSelector((s: RootState) => s.canvas.shapes);
+  const onCanvas = useRef(shapes); // what is there now, to clear on open
+  onCanvas.current = shapes;
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [saveFailed, setSaveFailed] = useState(false);
   const url = useRef("");
@@ -34,7 +39,15 @@ export default function FileSync({ children }: { children: ReactNode }) {
         const html: string = file.content?.html ?? "";
         const heading: string = file.title === "Untitled" ? "" : file.title;
         url.current = `/api/files/${id}`;
-        last.current = JSON.stringify({ title: heading, content: { html } });
+        const drawing: Shape[] = file.content?.shapes ?? [];
+        last.current = JSON.stringify({
+          title: heading,
+          content: { html, shapes: drawing },
+        });
+        // swap the previous file's shapes for this file's
+        onCanvas.current.forEach((s) => dispatch(deleteShape(s.id)));
+        drawing.forEach((s) => dispatch(addShape(s)));
+        dispatch(selectShape(null));
         dispatch(setTitle(heading));
         dispatch(setDoc({ html, text: toText(html) }));
         setState("ready");
@@ -70,13 +83,13 @@ export default function FileSync({ children }: { children: ReactNode }) {
     if (state !== "ready" || !url.current) return;
     const body = JSON.stringify({
       title: title.trim(),
-      content: { html: content },
+      content: { html: content, shapes },
     });
     if (body === last.current) return;
     last.current = pending.current = body;
     const timer = setTimeout(flush, 800);
     return () => clearTimeout(timer);
-  }, [state, title, content, flush]);
+  }, [state, title, content, shapes, flush]);
 
   useEffect(() => {
     window.addEventListener("pagehide", flush);

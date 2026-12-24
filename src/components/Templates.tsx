@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import TemplateDiagram from "@/components/TemplateDiagram";
+import * as userFlow from "@/lib/userFlowTemplate";
 
 const icons = {
   screen: "M-8-7H8V4H-8zM0 4v4M-4 8h8",
@@ -119,35 +121,6 @@ const systemArt = (
   </>
 );
 
-const flowArt = (
-  <>
-    <Arrows
-      id="flow-arrow"
-      d={[
-        "M58 50H102",
-        "M138 50H182",
-        "M218 50H262",
-        "M280 78V108",
-        "M262 125H218",
-        "M182 125H138",
-        "M102 125H58",
-      ]}
-    />
-    <Nodes
-      list={[
-        [40, 50, blue, "screen", "Visit site"],
-        [120, 50, yellow, "user", "Sign up"],
-        [200, 50, red, "mail", "Verify email"],
-        [280, 50, gray, "box", "Dashboard"],
-        [280, 125, pink, "code", "New file"],
-        [200, 125, blue, "card", "Edit"],
-        [120, 125, green, "user", "Invite"],
-        [40, 125, green, "check", "Done"],
-      ]}
-    />
-  </>
-);
-
 const notesArt = (
   <g fill="currentColor" fontSize="9">
     <text x="16" y="22" fontSize="13" fontWeight="bold">
@@ -197,7 +170,11 @@ const templates = [
   {
     name: "User flow",
     about: "Plan each step a user takes, from start to finish.",
-    art: flowArt,
+    art: (
+      <svg x="10" y="10" width="300" height="170" viewBox="-50 -20 690 450">
+        <TemplateDiagram shapes={userFlow.shapes} id="tpl-card" />
+      </svg>
+    ),
   },
   {
     name: "Meeting notes",
@@ -205,6 +182,12 @@ const templates = [
     art: notesArt,
   },
 ];
+
+// cards that open a read-only page
+const routes: Record<string, string> = {
+  "System design": "/templates/system-design",
+  "User flow": "/templates/user-flow",
+};
 
 export default function Templates({
   disabled,
@@ -218,6 +201,11 @@ export default function Templates({
   const [busy, setBusy] = useState(false);
 
   const use = async (name: string) => {
+    // opens the read-only page; a file is only made when you duplicate it
+    if (name in routes) {
+      window.location.href = routes[name];
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/files", { method: "POST" });
@@ -237,20 +225,20 @@ export default function Templates({
   };
 
   return (
-    <section aria-labelledby="templates" className="px-8 pt-6 pb-2">
+    <section aria-labelledby="templates" className="px-4 pt-6 pb-2 md:px-8">
       <h2 id="templates" className="mb-3 text-lg font-bold">
         Templates
       </h2>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="flex snap-x gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-3">
         {templates.map((t) => (
           <button
             key={t.name}
             onClick={() => use(t.name)}
-            disabled={disabled || busy}
-            className="overflow-hidden rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
+            disabled={!(t.name in routes) && (disabled || busy)}
+            className="w-72 shrink-0 snap-start overflow-hidden lg:w-auto rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
           >
             <svg
-              viewBox="0 0 310 210"
+              viewBox="0 0 320 190"
               fill="none"
               className="h-44 w-full border-b border-line bg-ink text-paper"
               aria-hidden

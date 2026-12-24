@@ -1,0 +1,177 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as systemDesign from "@/lib/systemDesignTemplate";
+import * as userFlow from "@/lib/userFlowTemplate";
+import TemplateDiagram from "@/components/TemplateDiagram";
+
+const templates = { "system-design": systemDesign, "user-flow": userFlow };
+type Template = (typeof templates)[keyof typeof templates];
+
+// moving and zooming only change the view, never the diagram
+function Viewer({ template }: { template: Template }) {
+  const BOUNDS = template.bounds;
+  const svg = useRef<SVGSVGElement>(null);
+  const last = useRef<{ x: number; y: number } | null>(null);
+  const [view, setView] = useState({ x: 0, y: 0, k: 1 });
+
+  const fit = useCallback(() => {
+    const r = svg.current!.getBoundingClientRect();
+    const k = Math.min(1.5, r.width / BOUNDS.w, r.height / BOUNDS.h);
+    setView({
+      k,
+      x: (r.width - BOUNDS.w * k) / 2 - BOUNDS.x * k,
+      y: (r.height - BOUNDS.h * k) / 2 - BOUNDS.y * k,
+    });
+  }, [BOUNDS]);
+
+  // fit on open and whenever the panel changes size
+  useEffect(() => {
+    const observer = new ResizeObserver(fit);
+    observer.observe(svg.current!);
+    return () => observer.disconnect();
+  }, [fit]);
+
+  // zoom while keeping the point (px, py) still
+  const zoom = useCallback((factor: number, px?: number, py?: number) => {
+    const r = svg.current!.getBoundingClientRect();
+    const cx = px ?? r.width / 2;
+    const cy = py ?? r.height / 2;
+    setView((v) => {
+      const k = Math.min(3, Math.max(0.25, v.k * factor));
+      return {
+        k,
+        x: cx - ((cx - v.x) / v.k) * k,
+        y: cy - ((cy - v.y) / v.k) * k,
+      };
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = svg.current!;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoom(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [zoom]);
+
+  const btn =
+    "h-8 min-w-8 border border-line bg-panel px-2 text-sm hover:bg-line";
+
+  return (
+    <>
+      <svg
+        ref={svg}
+        className="absolute inset-0 h-full w-full cursor-grab touch-none select-none bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] active:cursor-grabbing"
+        style={{
+          backgroundSize: `${24 * view.k}px ${24 * view.k}px`,
+          backgroundPosition: `${view.x}px ${view.y}px`,
+        }}
+        role="img"
+        aria-label={`${template.title} diagram`}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          last.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerMove={(e) => {
+          if (!last.current) return;
+          const dx = e.clientX - last.current.x;
+          const dy = e.clientY - last.current.y;
+          last.current = { x: e.clientX, y: e.clientY };
+          setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+        }}
+        onPointerUp={() => (last.current = null)}
+        onPointerCancel={() => (last.current = null)}
+      >
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
+          <TemplateDiagram shapes={template.shapes} id="tpl-view" />
+        </g>
+      </svg>
+      <div className="absolute right-3 bottom-3 flex items-center gap-1">
+        <button aria-label="Zoom out" className={btn} onClick={() => zoom(0.8)}>
+          −
+        </button>
+        <span className="w-12 text-center text-xs text-mute">
+          {Math.round(view.k * 100)}%
+        </span>
+        <button aria-label="Zoom in" className={btn} onClick={() => zoom(1.25)}>
+          +
+        </button>
+        <button className={btn} onClick={fit}>
+          Fit
+        </button>
+      </div>
+    </>
+  );
+}
+
+export default function TemplateView({
+  name = "system-design",
+}: {
+  name?: keyof typeof templates;
+}) {
+  const template = templates[name];
+  const { html, shapes, title } = template;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const duplicate = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/files", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      const saved = await fetch(`/api/files/${data.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ title, content: { html, shapes } }),
+      });
+      if (!saved.ok)
+        throw new Error("The copy was created but its content didn’t save.");
+      window.location.href = `/workspace?id=${data.id}`;
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Couldn’t duplicate. Try again.",
+      );
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+        <Link href="/dashboard" className="text-sm text-mute hover:text-paper">
+          ← Files
+        </Link>
+        <h1 className="font-bold">{title}</h1>
+        <span className="border border-line px-2 py-0.5 text-xs text-mute">
+          Read only
+        </span>
+        <button
+          onClick={duplicate}
+          disabled={busy}
+          className="ml-auto bg-pop px-4 py-2 text-sm font-medium text-ink hover:opacity-90 disabled:opacity-50"
+        >
+          {busy ? "Duplicating…" : "Duplicate"}
+        </button>
+        {error && (
+          <p role="alert" className="w-full text-sm text-pop">
+            {error}
+          </p>
+        )}
+      </header>
+      <main className="min-h-0 flex-1 overflow-y-auto md:flex md:overflow-hidden">
+        <article
+          className="doc border-line px-2 py-4 md:w-2/5 md:overflow-y-auto md:border-r"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+        <section className="relative min-h-96 min-w-0 flex-1 border-t border-line md:border-t-0">
+          <Viewer template={template} />
+        </section>
+      </main>
+    </div>
+  );
+}
