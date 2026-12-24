@@ -1,6 +1,7 @@
 "use client";
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { FcGoogle } from "react-icons/fc";
 import { createAuthClient } from "better-auth/react";
 
@@ -16,40 +17,80 @@ filter:blur(30px);animation:drift 12s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){.glow{animation:none}}
 `;
 
+const OAUTH_ERRORS: Record<string, string> = {
+  account_not_linked:
+    "An account with this email already exists. Sign in with your email and password.",
+  access_denied: "Google sign-in was cancelled. Please try again.",
+};
+
+function UrlErrorSync({ onError }: { onError: (msg: string) => void }) {
+  const searchParams = useSearchParams();
+  const errorCode = searchParams.get("error");
+
+  useEffect(() => {
+    if (!errorCode) return;
+    onError(
+      OAUTH_ERRORS[errorCode] ?? "Authentication failed. Please try again.",
+    );
+    window.history.replaceState({}, "", "/login");
+  }, [errorCode, onError]);
+
+  return null;
+}
+
 export default function Login() {
   const [show, setShow] = useState(false);
   const [note, setNote] = useState("");
+  const [loading, setLoading] = useState<"email" | "google" | null>(null);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading) return;
     setNote("");
+    setLoading("email");
+
     const data = new FormData(e.currentTarget);
     const { error } = await authClient.signIn.email({
       email: String(data.get("email")),
       password: String(data.get("password")),
     });
-    if (error) return setNote(error.message ?? "Sign-in failed.");
+
+    if (error) {
+      setLoading(null);
+      return setNote(error.message ?? "Sign-in failed.");
+    }
     window.location.href = "/dashboard";
   }
 
   async function googleSignIn() {
+    if (loading) return;
     setNote("");
+    setLoading("google");
+
     const { error } = await authClient.signIn.social({
       provider: "google",
       callbackURL: "/dashboard",
+      errorCallbackURL: "/login",
     });
-    if (error) setNote(error.message ?? "Google sign-in failed.");
+
+    if (error) {
+      setLoading(null);
+      setNote(error.message ?? "Google sign-in failed.");
+    }
   }
 
   const field =
-    "w-full rounded-xl bg-[#18181b] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#ff4d6d]";
+    "w-full rounded-xl bg-[#18181b] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#ff4d6d] disabled:opacity-50";
   const social =
-    "w-full rounded-xl border border-white/20 py-3 text-sm font-medium hover:bg-white/10";
+    "w-full rounded-xl border border-white/20 py-3 text-sm font-medium hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50";
   const link = "font-semibold text-[#ff7a92] hover:underline";
 
   return (
     <main className="grid min-h-dvh bg-black text-[#f4f4f5] lg:h-dvh lg:grid-cols-2 lg:grid-rows-1">
       <style dangerouslySetInnerHTML={{ __html: css }} />
+      <Suspense fallback={null}>
+        <UrlErrorSync onError={setNote} />
+      </Suspense>
 
       <aside className="relative m-2 hidden min-h-0 overflow-hidden rounded-2xl bg-[#12080b] lg:block">
         <div aria-hidden="true" className="glow absolute inset-0" />
@@ -58,7 +99,7 @@ export default function Login() {
           className="absolute left-6 top-6 flex items-center gap-2 text-3xl font-bold tracking-tight"
         >
           <svg
-            xmlns="http://www.w3.org/2000/svg"
+            xmlns="http://w3.org"
             viewBox="0 0 512 512"
             fill="#FFFFFF"
             className="size-5 shrink-0"
@@ -79,7 +120,7 @@ export default function Login() {
           </svg>
           Chalk
         </Link>
-        <p className="absolute bottom-6 flex left-6 max-w-xs text-2xl font-bold leading-snug">
+        <p className="absolute bottom-6 left-6 flex max-w-xs text-2xl font-bold leading-snug">
           Your notes and diagrams in one workspace
         </p>
       </aside>
@@ -89,12 +130,17 @@ export default function Login() {
           <Link href="/" className="block text-2xl font-bold lg:hidden">
             Chalk
           </Link>
-          <h1 className="pb-4 text-2xl font-bold">Sign in</h1>
+          <h1 className="pb-4 text-2xl font-bold">Sign in to Chalk</h1>
 
-          <button type="button" onClick={googleSignIn} className={social}>
+          <button
+            type="button"
+            onClick={googleSignIn}
+            disabled={loading !== null}
+            className={social}
+          >
             <span className="flex items-center justify-center gap-2">
               <FcGoogle aria-hidden="true" size={18} />
-              Sign in with Google
+              {loading === "google" ? "Redirecting..." : "Sign in with Google"}
             </span>
           </button>
           <p className="text-center text-sm text-[#a1a1aa]">or</p>
@@ -110,6 +156,7 @@ export default function Login() {
               aria-label="Email"
               placeholder="Email"
               autoComplete="email"
+              disabled={loading !== null}
               required
               className={field}
             />
@@ -120,19 +167,25 @@ export default function Login() {
                 aria-label="Password"
                 placeholder="Password"
                 autoComplete="current-password"
+                disabled={loading !== null}
                 required
                 className={`${field} pr-16`}
               />
               <button
                 type="button"
                 onClick={() => setShow(!show)}
-                className="absolute inset-y-0 right-3 text-xs font-medium text-[#d4d4d8]"
+                disabled={loading !== null}
+                className="absolute inset-y-0 right-3 text-xs font-medium text-[#d4d4d8] disabled:opacity-50"
               >
                 {show ? "Hide" : "Show"}
               </button>
             </div>
-            <button className="w-full rounded-xl bg-white py-3 text-sm font-semibold text-black hover:bg-white/85">
-              Sign in
+            <button
+              type="submit"
+              disabled={loading !== null}
+              className="w-full rounded-xl bg-white py-3 text-sm font-semibold text-black hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading === "email" ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
@@ -154,12 +207,6 @@ export default function Login() {
             </p>
           </div>
         </div>
-
-        {/* <nav className="flex justify-center gap-5 text-xs text-[#8b8b93]">
-          <Link href="/">Home</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-        </nav> */}
       </section>
     </main>
   );
