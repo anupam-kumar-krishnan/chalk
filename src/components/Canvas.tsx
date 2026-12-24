@@ -1047,7 +1047,7 @@ export default function Canvas() {
         <div
           role="dialog"
           aria-label="Pick an icon"
-          className="absolute top-3 left-[68px] z-10 grid grid-cols-4 gap-1 rounded-xl border border-line bg-panel p-2"
+          className="absolute top-3 left-17 z-10 grid grid-cols-4 gap-1 rounded-xl border border-line bg-panel p-2"
         >
           {ICONS.map(([id, name]) => (
             <button

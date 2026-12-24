@@ -165,7 +165,7 @@ function LiveBoard() {
         </div>
         <div className={`grid ${view === "Both" ? "md:grid-cols-2" : ""}`}>
           {view !== "Diagram" && (
-            <div className="flex h-[520px] flex-col border-r-4 border-white/10 p-5">
+            <div className="flex h-130 flex-col border-r-4 border-white/10 p-5">
               <h3 className="text-2xl font-bold">Checkout service</h3>
               <h3 className="mt-4 text-2xl font-bold">Checkout flow</h3>
               <p className="my-3">
@@ -197,7 +197,7 @@ function LiveBoard() {
             </div>
           )}
           {view !== "Doc" && (
-            <div className="flex h-[520px] min-w-0 flex-col">
+            <div className="flex h-130 min-w-0 flex-col">
               <div className="relative flex-1 overflow-hidden bg-[radial-gradient(#ffffff1f_1px,transparent_1px)] [background-size:24px_24px]">
                 <div className="absolute inset-0 overflow-auto py-4 pl-16 pr-3">
                   {!drawn ? (
@@ -723,7 +723,7 @@ export default function Page() {
         </nav>
       </header>
       <main className="[&>section+section]:border-t [&>section+section]:border-white/10 [&>section]:scroll-mt-24 [&>section]:py-24 md:[&>section]:py-36">
-        <section className={`${wrap} !pt-24 md:!pt-8`}>
+        <section className={`${wrap} pt-24! md:pt-8!`}>
           <div className="hero-top">
             <div className="crew" aria-hidden="true">
               <div className="m c1">
@@ -923,7 +923,7 @@ export default function Page() {
         </div>
         <div
           aria-hidden="true"
-          className="-mb-[0.155em] select-none whitespace-nowrap bg-linear-to-b from-[#30333d] from-15% to-[#181a20] to-90% bg-clip-text text-center font-[family-name:var(--font-head)] text-[23vw] font-extrabold leading-none tracking-tight text-transparent"
+          className="mb-[-0.155em] select-none whitespace-nowrap bg-linear-to-b from-[#30333d] from-15% to-[#181a20] to-90% bg-clip-text text-center font-[family-name:var(--font-head)] text-[23vw] font-extrabold leading-none tracking-tight text-transparent"
         >
           CHALK
         </div>
