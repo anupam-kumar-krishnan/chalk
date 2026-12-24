@@ -8,7 +8,7 @@ import Canvas from "@/components/Canvas";
 import AiBar from "@/components/AiBar";
 import { RootState } from "@/store";
 import { setMode, setSplit, ViewMode } from "@/store/uiSlice";
-import TitleSync from "@/components/TitleSync";
+import FileSync from "@/components/FileSync";
 
 const modes: { id: ViewMode; label: string }[] = [
   { id: "doc", label: "Doc" },
@@ -31,7 +31,6 @@ export default function Workspace() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleSync />
       <header className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-line px-4 py-2 text-sm">
         <Link href="/" className="flex items-center gap-2 font-bold">
           <svg
@@ -82,50 +81,52 @@ export default function Workspace() {
         </div>
         <span />
       </header>
-      <main
-        ref={wrap}
-        style={{ "--split": `${split}%` } as React.CSSProperties}
-        className="flex min-h-0 flex-1 flex-col md:flex-row"
-      >
-        {showDoc && (
-          <section
-            className={`min-h-0 min-w-0 ${both ? "basis-1/2 md:basis-(--split) md:grow-0 md:shrink-0" : "flex-1"}`}
-          >
-            <DocEditor />
-          </section>
-        )}
-        {both && (
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize panels"
-            aria-valuenow={Math.round(split)}
-            aria-valuemin={20}
-            aria-valuemax={80}
-            tabIndex={0}
-            className="group hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-line transition-colors hover:bg-pop focus-visible:bg-pop md:block"
-            onPointerDown={(e) =>
-              e.currentTarget.setPointerCapture(e.pointerId)
-            }
-            onPointerMove={(e) =>
-              e.currentTarget.hasPointerCapture(e.pointerId) &&
-              resize(e.clientX)
-            }
-            onKeyDown={(e) => {
-              if (e.key === "ArrowLeft") dispatch(setSplit(split - 2));
-              if (e.key === "ArrowRight") dispatch(setSplit(split + 2));
-            }}
-          />
-        )}
-        {showDiagram && (
-          <section className="flex min-h-0 min-w-0 flex-1 flex-col border-t border-line md:border-t-0">
-            <div className="min-h-0 flex-1">
-              <Canvas />
-            </div>
-            <AiBar />
-          </section>
-        )}
-      </main>
+      <FileSync>
+        <main
+          ref={wrap}
+          style={{ "--split": `${split}%` } as React.CSSProperties}
+          className="flex min-h-0 flex-1 flex-col md:flex-row"
+        >
+          {showDoc && (
+            <section
+              className={`min-h-0 min-w-0 ${both ? "basis-1/2 md:basis-(--split) md:grow-0 md:shrink-0" : "flex-1"}`}
+            >
+              <DocEditor />
+            </section>
+          )}
+          {both && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize panels"
+              aria-valuenow={Math.round(split)}
+              aria-valuemin={20}
+              aria-valuemax={80}
+              tabIndex={0}
+              className="group hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-line transition-colors hover:bg-pop focus-visible:bg-pop md:block"
+              onPointerDown={(e) =>
+                e.currentTarget.setPointerCapture(e.pointerId)
+              }
+              onPointerMove={(e) =>
+                e.currentTarget.hasPointerCapture(e.pointerId) &&
+                resize(e.clientX)
+              }
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") dispatch(setSplit(split - 2));
+                if (e.key === "ArrowRight") dispatch(setSplit(split + 2));
+              }}
+            />
+          )}
+          {showDiagram && (
+            <section className="flex min-h-0 min-w-0 flex-1 flex-col border-t border-line md:border-t-0">
+              <div className="min-h-0 flex-1">
+                <Canvas />
+              </div>
+              <AiBar />
+            </section>
+          )}
+        </main>
+      </FileSync>
     </div>
   );
 }

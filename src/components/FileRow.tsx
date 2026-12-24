@@ -54,12 +54,19 @@ export default function FileRow({
   const [note, setNote] = useState("");
   const [newTitle, setNewTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [menu, setMenu] = useState(false);
   const url = `/api/files/${file.id}`;
 
   const open = (next: typeof mode, initial = "") => {
+    setMenu(false);
     setMode(next);
     setValue(initial);
     setNote("");
+  };
+
+  const closeMenu = () => {
+    setMenu(false);
+    setMode("view");
   };
 
   const send = async (path: string, method: string, body?: object) => {
@@ -159,41 +166,71 @@ export default function FileRow({
                 timeStyle: "short",
               })}
             </time>
-            {mode === "delete" ? (
-              <>
-                <button
-                  onClick={remove}
-                  className="rounded-md bg-pop px-3 py-1.5 text-sm font-medium text-ink"
-                >
-                  Delete permanently
-                </button>
-                <button onClick={() => open("view")} className={btn}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => open("rename", newTitle ?? file.title)}
-                  className={btn}
-                >
-                  <Icon d={icons.rename} />
-                  Rename
-                </button>
-                {file.isOwner && (
-                  <>
-                    <button onClick={() => open("invite")} className={btn}>
-                      <Icon d={icons.invite} />
-                      Invite to edit
-                    </button>
-                    <button onClick={() => open("delete")} className={btn}>
-                      <Icon d={icons.trash} />
-                      Delete
-                    </button>
-                  </>
-                )}
-              </>
-            )}
+            <div
+              className="relative"
+              onKeyDown={(e) => e.key === "Escape" && closeMenu()}
+            >
+              <button
+                onClick={() => (menu ? closeMenu() : setMenu(true))}
+                aria-label={`Actions for ${file.title}`}
+                aria-expanded={menu}
+                className={`rounded-md px-3 py-1 text-lg leading-none hover:bg-line hover:text-paper ${menu ? "bg-line text-paper" : "text-mute"}`}
+              >
+                ⋯
+              </button>
+              {menu && (
+                <>
+                  {/* click anywhere else to close */}
+                  <div className="fixed inset-0 z-10" onClick={closeMenu} />
+                  <div className="absolute top-full right-0 z-20 mt-1 w-44 rounded-lg border border-line bg-panel p-1 shadow-lg">
+                    {mode === "delete" ? (
+                      <>
+                        <button
+                          onClick={remove}
+                          className="w-full rounded-md bg-pop px-3 py-1.5 text-sm font-medium text-ink"
+                        >
+                          Delete permanently
+                        </button>
+                        <button
+                          onClick={closeMenu}
+                          className={`${btn} mt-1 w-full`}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => open("rename", newTitle ?? file.title)}
+                          className={`${btn} w-full`}
+                        >
+                          <Icon d={icons.rename} />
+                          Rename
+                        </button>
+                        {file.isOwner && (
+                          <>
+                            <button
+                              onClick={() => open("invite")}
+                              className={`${btn} w-full`}
+                            >
+                              <Icon d={icons.invite} />
+                              Invite to edit
+                            </button>
+                            <button
+                              onClick={() => setMode("delete")}
+                              className={`${btn} w-full`}
+                            >
+                              <Icon d={icons.trash} />
+                              Delete
+                            </button>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           </>
         )}
       </div>
