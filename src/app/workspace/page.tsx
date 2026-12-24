@@ -8,6 +8,7 @@ import Canvas from "@/components/Canvas";
 import AiBar from "@/components/AiBar";
 import { RootState } from "@/store";
 import { setMode, setSplit, ViewMode } from "@/store/uiSlice";
+import TitleSync from "@/components/TitleSync";
 
 const modes: { id: ViewMode; label: string }[] = [
   { id: "doc", label: "Doc" },
@@ -30,6 +31,7 @@ export default function Workspace() {
 
   return (
     <div className="flex h-dvh flex-col">
+      <TitleSync />
       <header className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-line px-4 py-2 text-sm">
         <Link href="/" className="flex items-center gap-2 font-bold">
           <svg
