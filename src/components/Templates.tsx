@@ -187,6 +187,7 @@ const templates = [
 const routes: Record<string, string> = {
   "System design": "/templates/system-design",
   "User flow": "/templates/user-flow",
+  "Meeting notes": "/templates/meeting-notes",
 };
 
 export default function Templates({

@@ -3,9 +3,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as systemDesign from "@/lib/systemDesignTemplate";
 import * as userFlow from "@/lib/userFlowTemplate";
+import * as meetingNotes from "@/lib/meetingNotesTemplate";
 import TemplateDiagram from "@/components/TemplateDiagram";
 
-const templates = { "system-design": systemDesign, "user-flow": userFlow };
+const templates = {
+  "system-design": systemDesign,
+  "user-flow": userFlow,
+  "meeting-notes": meetingNotes,
+};
 type Template = (typeof templates)[keyof typeof templates];
 
 // moving and zooming only change the view, never the diagram
@@ -115,6 +120,7 @@ export default function TemplateView({
 }) {
   const template = templates[name];
   const { html, shapes, title } = template;
+  const hasDiagram = shapes.length > 0;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -165,12 +171,14 @@ export default function TemplateView({
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto md:flex md:overflow-hidden">
         <article
-          className="doc border-line px-2 py-4 md:w-2/5 md:overflow-y-auto md:border-r"
+          className={`doc border-line px-2 py-4 md:overflow-y-auto ${hasDiagram ? "md:w-2/5 md:border-r" : "md:flex-1"}`}
           dangerouslySetInnerHTML={{ __html: html }}
         />
-        <section className="relative min-h-96 min-w-0 flex-1 border-t border-line md:border-t-0">
-          <Viewer template={template} />
-        </section>
+        {hasDiagram && (
+          <section className="relative min-h-96 min-w-0 flex-1 border-t border-line md:border-t-0">
+            <Viewer template={template} />
+          </section>
+        )}
       </main>
     </div>
   );

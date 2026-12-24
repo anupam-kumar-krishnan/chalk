@@ -202,7 +202,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
           <div
             role="dialog"
             aria-label="Color and style"
-            className={`${popBox} left-0 w-[236px]`}
+            className={`${popBox} left-0 w-59`}
           >
             <div className="mb-3 flex gap-1">
               {FILL_STYLES.map((f) => (
