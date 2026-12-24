@@ -22,7 +22,7 @@ export const auth = betterAuth({
         to: user.email,
         subject: "Reset your Chalk password",
         text: `Reset your password: ${url}`,
-        html: resetEmail(url), // this line sends the design
+        html: resetEmail(url),
       });
     },
   },
@@ -31,5 +31,14 @@ export const auth = betterAuth({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     },
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
+  onAPIError: {
+    errorURL: "/login",
   },
 });
