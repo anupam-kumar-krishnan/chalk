@@ -19,7 +19,15 @@ export type IconId =
   | "lock"
   | "mail"
   | "bell"
-  | "card";
+  | "card"
+  | "gateway"
+  | "storage"
+  | "ai"
+  | "search"
+  | "firewall"
+  | "webhook"
+  | "scheduler"
+  | "file";
 
 export const ICONS: Record<IconId, { label: string; paths: string[] }> = {
   server: {
@@ -108,6 +116,58 @@ export const ICONS: Record<IconId, { label: string; paths: string[] }> = {
     paths: [
       "M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
       "M3 10h18M7 15h4",
+    ],
+  },
+  gateway: {
+    label: "Load balancer / API gateway",
+    paths: [
+      "M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+      "M5 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+      "M19 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+      "M12 7v5M12 12l-6 5M12 12l6 5",
+    ],
+  },
+  storage: {
+    label: "Object storage / CDN",
+    paths: [
+      "M5.5 5h13L21 12v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z",
+      "M3 12h18",
+      "M7 15.5h.01M11 15.5h.01",
+    ],
+  },
+  ai: {
+    label: "AI / LLM model",
+    paths: [
+      "M10 5l1.8 5.2L17 12l-5.2 1.8L10 19l-1.8-5.2L3 12l5.2-1.8z",
+      "M18 3v4M16 5h4",
+      "M19 16v4M17 18h4",
+    ],
+  },
+  search: {
+    label: "Search / Analytics",
+    paths: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "m16 16 5 5"],
+  },
+  firewall: {
+    label: "Firewall",
+    paths: [
+      "M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6z",
+      "m8.5 12 2.5 2.5 4.5-4.5",
+    ],
+  },
+  webhook: {
+    label: "Webhook / Integration",
+    paths: ["M9 3v5M15 3v5", "M6 8h12v3a6 6 0 0 1-12 0z", "M12 17v4"],
+  },
+  scheduler: {
+    label: "Scheduler / Cron",
+    paths: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 7v5l3 2"],
+  },
+  file: {
+    label: "File / Document",
+    paths: [
+      "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+      "M14 3v5h5",
+      "M9 13h6M9 17h6",
     ],
   },
 };

@@ -93,7 +93,11 @@ export default function Toolbar() {
           aria-pressed={tool === t.id}
           aria-label={`${t.label} (${t.key.toUpperCase()})`}
           title={`${t.label} (${t.key.toUpperCase()})`}
-          onClick={() => dispatch(setTool(t.id))}
+          onClick={() =>
+            dispatch(
+              setTool(t.id === "icon" && tool === "icon" ? "select" : t.id),
+            )
+          }
           className={`relative grid h-10 w-10 place-items-center rounded-lg ${tool === t.id ? "bg-line text-paper" : "text-mute hover:bg-line/60 hover:text-paper"}`}
         >
           {t.icon}
