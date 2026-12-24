@@ -1052,12 +1052,13 @@ export default function Canvas() {
           {ICONS.map(([id, name]) => (
             <button
               key={id}
-              aria-label={name}
-              title={name}
               onClick={() => placeIcon(id)}
-              className="grid h-10 w-10 place-items-center rounded-lg text-mute hover:bg-line hover:text-paper"
+              className="flex w-18 flex-col items-center gap-1 rounded-lg px-1 py-2 text-mute hover:bg-line hover:text-paper"
             >
               <IconGlyph id={id} />
+              <span className="text-center text-[10px] leading-tight">
+                {name}
+              </span>
             </button>
           ))}
         </div>
