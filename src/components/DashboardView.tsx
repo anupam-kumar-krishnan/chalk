@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import ChalkMark from "@/components/ChalkMark";
 import FileRow, { type FileItem } from "@/components/FileRow";
 import { createAuthClient } from "better-auth/react";
+import Templates from "@/components/Templates";
+import UpgradeModal from "@/components/UpgradeModal";
 
 const authClient = createAuthClient();
 const FILE_LIMIT = 3;
@@ -12,6 +14,10 @@ export default function Dashboard() {
   const [files, setFiles] = useState<FileItem[] | null>(null);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  const [upgrade, setUpgrade] = useState(false);
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const name = user?.name || user?.email || "";
 
   useEffect(() => {
     if (!toast) return;
@@ -75,39 +81,87 @@ export default function Dashboard() {
                 {used} of {FILE_LIMIT}
               </span>
             </div>
-            {/* <progress
-              aria-label="Files used"
-              value={used}
-              max={FILE_LIMIT}
-              className="h-1.5 w-full accent-pop"
-            /> */}
             <div className="h-1.5 overflow-hidden rounded-full bg-line">
               <div
                 className="h-full rounded-full bg-[#FF4D6D]"
                 style={{ width: `${(used / FILE_LIMIT) * 100}%` }}
               />
             </div>
+            {full && (
+              <>
+                <p className="mt-2 text-xs text-mute">
+                  You’ve reached your {FILE_LIMIT}-file free limit. Upgrade to
+                  Pro to create more.
+                </p>
+                <button
+                  onClick={() => setUpgrade(true)}
+                  className="mt-3 w-full rounded-lg border border-pop bg-pop/10 py-2 text-sm font-medium text-pop hover:bg-pop hover:text-ink"
+                >
+                  Upgrade to Pro
+                </button>
+              </>
+            )}
           </div>
           <button
             onClick={create}
             disabled={!files || full}
-            className="w-full rounded-lg bg-pop px-4 py-2.5 text-sm font-medium text-ink hover:opacity-90 disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
+            className="w-full rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-ink hover:opacity-90 disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
           >
             + New file
           </button>
-          <button
-            onClick={async () => {
-              await authClient.signOut();
-              window.location.href = "/login";
-            }}
-            className="w-full rounded-lg bg-line px-4 py-2.5 text-sm font-medium text-mute hover:text-paper"
-          >
-            Sign out
-          </button>
+
+          {/* profile */}
+          <div className="flex items-center gap-3 border-t border-line pt-3">
+            {user?.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={user.image}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="h-9 w-9 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pop text-sm font-bold text-ink"
+              >
+                {name.charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-paper">{name}</p>
+              <p className="truncate text-xs text-mute">{user?.email}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Sign out"
+              title="Sign out"
+              onClick={async () => {
+                await authClient.signOut();
+                window.location.href = "/login";
+              }}
+              className="rounded-lg p-2 text-mute hover:bg-line hover:text-paper"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9" />
+              </svg>
+            </button>
+          </div>
         </div>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
+        <Templates disabled={!files || full} onChange={load} toast={setToast} />
         <header className="border-b border-line px-8 py-4">
           <h1 className="text-lg font-bold">All files</h1>
         </header>
@@ -136,6 +190,7 @@ export default function Dashboard() {
             </p>
           )}
         </div>
+        {upgrade && <UpgradeModal onClose={() => setUpgrade(false)} />}
       </main>
     </div>
   );
