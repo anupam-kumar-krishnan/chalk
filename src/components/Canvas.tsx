@@ -33,6 +33,8 @@ import {
   openLink,
   PALETTE,
 } from "@/lib/shapeStyle";
+import { useCollab } from "@/lib/collab";
+import Cursors from "./Cursors";
 
 // Icon sizing. Size is stored in the shape's w/h (older saved icons have w = 0 → default).
 const ICON_DEFAULT = 48;
@@ -279,6 +281,7 @@ export default function Canvas() {
   const { nodes, edges, shapes, tool, selectedId, view, past, future } =
     useSelector((s: RootState) => s.canvas);
   const dispatch = useDispatch();
+  const collab = useCollab();
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{
     kind: "pan" | "node" | "shape" | "create" | "resize" | "marquee";
@@ -420,7 +423,9 @@ export default function Canvas() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (/INPUT|TEXTAREA/.test(target.tagName)) return;
+      // typing in a field or in the doc isn't a canvas shortcut
+      if (/INPUT|TEXTAREA/.test(target.tagName) || target.isContentEditable)
+        return;
       const mod = e.metaKey || e.ctrlKey,
         k = e.key.toLowerCase();
 
@@ -439,9 +444,6 @@ export default function Canvas() {
 
       // Select all / Copy / Paste / Duplicate
       if (mod && (k === "a" || k === "c" || k === "v" || k === "d")) {
-        // leave normal shortcuts alone in the doc editor (TipTap / ProseMirror)
-        if (target.closest?.("[contenteditable='true'], .ProseMirror")) return;
-
         // current selection, in z-order
         const grp = group.filter((id) => shapes.some((s) => s.id === id));
         const ids = grp.length > 1 ? grp : selectedId ? [selectedId] : [];
@@ -800,7 +802,14 @@ export default function Canvas() {
         role="img"
         aria-label="Diagram canvas"
         onPointerDown={onDown}
-        onPointerMove={onMove}
+        onPointerMove={(e) => {
+          // shared in canvas coordinates, so it's right at any pan or zoom
+          collab?.room.updatePresence({
+            cursor: { pane: "diagram", ...toWorld(e) },
+          });
+          onMove(e);
+        }}
+        onPointerLeave={() => collab?.room.updatePresence({ cursor: null })}
         onPointerUp={onUp}
       >
         <defs>
@@ -1042,6 +1051,15 @@ export default function Canvas() {
           )}
         </g>
       </svg>
+      {collab && (
+        <Cursors
+          pane="diagram"
+          place={(x, y) => ({
+            left: view.x + x * view.k,
+            top: view.y + y * view.k,
+          })}
+        />
+      )}
       <Toolbar />
       {tool === "icon" && (
         <div

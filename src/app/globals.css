@@ -145,3 +145,21 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* other people's text cursors */
+.collaboration-cursor__caret {
+  position: relative;
+  margin: 0 -1px;
+  border-left: 2px solid;
+  pointer-events: none;
+}
+.collaboration-cursor__label {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  border-radius: 4px 4px 4px 0;
+  padding: 0 0.35rem;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
