@@ -83,7 +83,7 @@ export default function Login() {
     "w-full rounded-xl bg-[#18181b] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#ff4d6d] disabled:opacity-50";
   const social =
     "w-full rounded-xl border border-white/20 py-3 text-sm font-medium hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50";
-  const link = "font-semibold text-[#ff7a92] hover:underline";
+  const link = "text-[#FF4D6D] hover:underline";
 
   return (
     <main className="grid min-h-dvh bg-black text-[#f4f4f5] lg:h-dvh lg:grid-cols-2 lg:grid-rows-1">
