@@ -47,6 +47,45 @@ const slice = createSlice({
   name: "canvas",
   initialState,
   reducers: {
+    /** Open a file: replace the canvas and start a fresh undo history. */
+    loadCanvas: (s, a: PayloadAction<Snap>) => {
+      Object.assign(s, a.payload);
+      s.past = [];
+      s.future = [];
+      s.selectedId = null;
+      s.view = { x: 0, y: 0, k: 1 };
+    },
+    /** Changes made by someone else. Also applied to undo history, so undo never reverts their work. */
+    applyRemote: (s, a: PayloadAction<Snap>) => {
+      const { shapes, nodes, edges } = a.payload;
+      const patch = <T extends { id: string }>(old: T[], now: T[]) => {
+        const before = new Map(old.map((i) => [i.id, i]));
+        const after = new Map(now.map((i) => [i.id, i]));
+        const added = now.filter((i) => !before.has(i.id));
+        return (list: T[]) => [
+          ...list
+            .filter((i) => after.has(i.id) || !before.has(i.id))
+            .map((i) => {
+              const theirs = after.get(i.id);
+              return theirs && theirs !== before.get(i.id) ? theirs : i;
+            }),
+          ...added.filter((i) => !list.some((x) => x.id === i.id)),
+        ];
+      };
+      const fixShapes = patch(current(s.shapes), shapes);
+      const fixNodes = patch(current(s.nodes), nodes);
+      const edgesChanged = edges !== current(s.edges);
+      for (const snap of [...s.past, ...s.future]) {
+        snap.shapes = fixShapes(snap.shapes);
+        snap.nodes = fixNodes(snap.nodes);
+        if (edgesChanged) snap.edges = edges;
+      }
+      s.shapes = shapes;
+      s.nodes = nodes;
+      s.edges = edges;
+      if (s.selectedId && !shapes.some((x) => x.id === s.selectedId))
+        s.selectedId = null;
+    },
     setDiagram: (s, a: PayloadAction<{ nodes: DNode[]; edges: DEdge[] }>) => {
       record(s);
       s.nodes = a.payload.nodes;
@@ -172,6 +211,8 @@ const slice = createSlice({
   },
 });
 export const {
+  loadCanvas,
+  applyRemote,
   setDiagram,
   moveNode,
   clearCanvas,

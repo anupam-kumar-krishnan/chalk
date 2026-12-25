@@ -3,8 +3,9 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { setDoc, setTitle } from "@/store/docSlice";
-import { addShape, deleteShape, selectShape } from "@/store/canvasSlice";
-import { Shape } from "@/lib/types";
+import { loadCanvas } from "@/store/canvasSlice";
+import Room, { SavedFile } from "./Room";
+import type { Collab } from "@/lib/collab";
 
 // plain text of the note, one line per block
 const toText = (html: string) =>
@@ -16,10 +17,13 @@ const toText = (html: string) =>
 export default function FileSync({ children }: { children: ReactNode }) {
   const { title, content } = useSelector((s: RootState) => s.doc);
   const dispatch = useDispatch();
-  const shapes = useSelector((s: RootState) => s.canvas.shapes);
-  const onCanvas = useRef(shapes); // what is there now, to clear on open
-  onCanvas.current = shapes;
+  const { shapes, nodes, edges } = useSelector((s: RootState) => s.canvas);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [shared, setShared] = useState<{ id: string; file: SavedFile } | null>(
+    null,
+  );
+  const [connected, setConnected] = useState(false);
+  const collab = useRef<Collab | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const url = useRef("");
   const last = useRef(""); // what was last loaded or queued
@@ -39,17 +43,20 @@ export default function FileSync({ children }: { children: ReactNode }) {
         const html: string = file.content?.html ?? "";
         const heading: string = file.title === "Untitled" ? "" : file.title;
         url.current = `/api/files/${id}`;
-        const drawing: Shape[] = file.content?.shapes ?? [];
+        const drawing = {
+          shapes: file.content?.shapes ?? [],
+          nodes: file.content?.nodes ?? [],
+          edges: file.content?.edges ?? [],
+        };
         last.current = JSON.stringify({
           title: heading,
-          content: { html, shapes: drawing },
+          content: { html, ...drawing },
         });
-        // swap the previous file's shapes for this file's
-        onCanvas.current.forEach((s) => dispatch(deleteShape(s.id)));
-        drawing.forEach((s) => dispatch(addShape(s)));
-        dispatch(selectShape(null));
+        // swap the previous file's drawing for this file's
+        dispatch(loadCanvas(drawing));
         dispatch(setTitle(heading));
         dispatch(setDoc({ html, text: toText(html) }));
+        setShared({ id, file: { title: heading, html, ...drawing } });
         setState("ready");
       } catch {
         if (!cancelled) setState("error");
@@ -73,6 +80,10 @@ export default function FileSync({ children }: { children: ReactNode }) {
           keepalive: body.length < 60000, // lets it finish if you leave the page
         });
         setSaveFailed(!res.ok);
+        // lets the next person tell a dashboard rename from an unsaved title
+        const { title } = JSON.parse(body);
+        if (res.ok && title)
+          collab.current?.ydoc.getMap("meta").set("savedTitle", title);
       } catch {
         setSaveFailed(true);
       }
@@ -80,16 +91,17 @@ export default function FileSync({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (state !== "ready" || !url.current) return;
+    // never save before the room's latest version has arrived
+    if (state !== "ready" || !url.current || !connected) return;
     const body = JSON.stringify({
       title: title.trim(),
-      content: { html: content, shapes },
+      content: { html: content, shapes, nodes, edges },
     });
     if (body === last.current) return;
     last.current = pending.current = body;
     const timer = setTimeout(flush, 800);
     return () => clearTimeout(timer);
-  }, [state, title, content, shapes, flush]);
+  }, [state, connected, title, content, shapes, nodes, edges, flush]);
 
   useEffect(() => {
     window.addEventListener("pagehide", flush);
@@ -115,7 +127,20 @@ export default function FileSync({ children }: { children: ReactNode }) {
           Your latest changes weren’t saved. Edit again to retry.
         </p>
       )}
-      {children}
+      {shared ? (
+        <Room
+          fileId={shared.id}
+          file={shared.file}
+          onReady={(c) => {
+            collab.current = c;
+            setConnected(true);
+          }}
+        >
+          {children}
+        </Room>
+      ) : (
+        children
+      )}
     </>
   );
 }

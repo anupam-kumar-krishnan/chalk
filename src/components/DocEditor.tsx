@@ -1,7 +1,7 @@
 "use client";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { Editor, EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -12,6 +12,10 @@ import TableHeader from "@tiptap/extension-table-header";
 import TableCell from "@tiptap/extension-table-cell";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
+import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCursor from "@tiptap/extension-collaboration-cursor";
+import { isFirst, useCollab } from "@/lib/collab";
+import Cursors from "./Cursors";
 import { RootState } from "@/store";
 import { setDoc, setTitle } from "@/store/docSlice";
 import { setMode } from "@/store/uiSlice";
@@ -61,9 +65,31 @@ export default function DocEditor() {
   const bar = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<Menu>(null);
 
+  const collab = useCollab();
+  const page = useRef<HTMLDivElement>(null);
+
+  // copy the editor into Redux, which autosave and the AI button read
+  const mirror = (e: Editor) =>
+    dispatch(
+      setDoc({
+        html: e.getHTML(),
+        text: e.getText({ blockSeparator: "\n" }),
+      }),
+    );
+
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      // shared docs bring their own undo, which only undoes your own typing
+      collab ? StarterKit.configure({ history: false }) : StarterKit,
+      ...(collab
+        ? [
+            Collaboration.configure({ document: collab.ydoc }),
+            CollaborationCursor.configure({
+              provider: collab.provider,
+              user: collab.user,
+            }),
+          ]
+        : []),
       Underline,
       Link.configure({ openOnClick: false }),
       ImageExt,
@@ -74,18 +100,51 @@ export default function DocEditor() {
       TaskList,
       TaskItem.configure({ nested: true }),
     ],
-    content,
+    content: collab ? undefined : content,
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     editorProps: { attributes: { class: "doc", "aria-label": "Doc body" } },
-    onUpdate: ({ editor }) =>
-      dispatch(
-        setDoc({
-          html: editor.getHTML(),
-          text: editor.getText({ blockSeparator: "\n" }),
-        }),
-      ),
+    onUpdate: ({ editor }) => mirror(editor),
   });
+
+  // the first person in a new room fills it with the saved doc
+  useEffect(() => {
+    if (!editor || !collab) return;
+    const { room, ydoc, seedHtml } = collab;
+    const meta = ydoc.getMap("meta");
+    let timer: ReturnType<typeof setTimeout>;
+    const fill = () => {
+      clearTimeout(timer);
+      // after the editor has drawn what the room already holds
+      timer = setTimeout(() => {
+        if (editor.isDestroyed) return;
+        if (!meta.get("docSeeded") && isFirst(room)) {
+          meta.set("docSeeded", true);
+          editor.commands.setContent(seedHtml, true);
+        }
+        if (meta.get("docSeeded")) mirror(editor);
+      });
+    };
+    fill();
+    const off = room.subscribe("others", fill);
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, collab]);
+
+  // across, the pointer is shared as a share of the width; down, in pixels
+  const point = (e: React.PointerEvent) => {
+    const r = page.current!.getBoundingClientRect();
+    collab?.room.updatePresence({
+      cursor: {
+        pane: "doc",
+        x: (e.clientX - r.left) / r.width,
+        y: e.clientY - r.top,
+      },
+    });
+  };
 
   useEffect(() => {
     if (!menu) return;
@@ -247,8 +306,21 @@ export default function DocEditor() {
       )}
 
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-4 pb-24">
-        <EditorContent editor={editor} />
-        <div className="min-h-24 cursor-text" onClick={focusEnd} />
+        <div
+          ref={page}
+          className="relative"
+          onPointerMove={point}
+          onPointerLeave={() => collab?.room.updatePresence({ cursor: null })}
+        >
+          <EditorContent editor={editor} />
+          <div className="min-h-24 cursor-text" onClick={focusEnd} />
+          {collab && (
+            <Cursors
+              pane="doc"
+              place={(x, y) => ({ left: `${x * 100}%`, top: y })}
+            />
+          )}
+        </div>
       </div>
 
       {/* Keep the text selection when clicking toolbar buttons. */}

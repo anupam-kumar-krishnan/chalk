@@ -87,13 +87,12 @@ export default function Workspace() {
           style={{ "--split": `${split}%` } as React.CSSProperties}
           className="flex min-h-0 flex-1 flex-col md:flex-row"
         >
-          {showDoc && (
-            <section
-              className={`min-h-0 min-w-0 ${both ? "basis-1/2 md:basis-(--split) md:grow-0 md:shrink-0" : "flex-1"}`}
-            >
-              <DocEditor />
-            </section>
-          )}
+          {/* stays mounted when hidden, so others' doc edits keep arriving */}
+          <section
+            className={`min-h-0 min-w-0 ${!showDoc ? "hidden" : both ? "basis-1/2 md:basis-(--split) md:grow-0 md:shrink-0" : "flex-1"}`}
+          >
+            <DocEditor />
+          </section>
           {both && (
             <div
               role="separator"
