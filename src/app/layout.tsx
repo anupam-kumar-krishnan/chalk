@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 import Providers from "@/components/Providers";
+import { Toaster } from "react-hot-toast";
 
 export const metadata = {
   title: "Chalk - docs and diagrams in one place",
@@ -17,7 +18,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <Toaster position="bottom-right" />
+        </Providers>
       </body>
     </html>
   );

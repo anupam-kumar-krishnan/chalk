@@ -21,6 +21,8 @@ const OAUTH_ERRORS: Record<string, string> = {
   account_not_linked:
     "An account with this email already exists. Sign in with your email and password.",
   access_denied: "Google sign-in was cancelled. Please try again.",
+  TOKEN_EXPIRED: "Your verification link expired. Sign in to get a new one.",
+  INVALID_TOKEN: "Invalid verification link. Sign in to get a new one.",
 };
 
 function UrlErrorSync({ onError }: { onError: (msg: string) => void }) {
@@ -53,10 +55,14 @@ export default function Login() {
     const { error } = await authClient.signIn.email({
       email: String(data.get("email")),
       password: String(data.get("password")),
+      callbackURL: "/dashboard?verified=1",
     });
 
     if (error) {
       setLoading(null);
+      if (error.code === "EMAIL_NOT_VERIFIED") {
+        return setNote("Please verify your email. We've sent you a new link.");
+      }
       return setNote(error.message ?? "Sign-in failed.");
     }
     window.location.href = "/dashboard";
