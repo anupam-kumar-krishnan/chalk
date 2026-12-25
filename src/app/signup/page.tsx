@@ -19,18 +19,18 @@ filter:blur(30px);animation:drift 12s ease-in-out infinite alternate}
 export default function SignUp() {
   const [show, setShow] = useState(false);
   const [note, setNote] = useState("");
- async function submit(e: FormEvent<HTMLFormElement>) {
-   e.preventDefault();
-   setNote("");
-   const data = new FormData(e.currentTarget);
-   const { error } = await authClient.signUp.email({
-     name: String(data.get("name")),
-     email: String(data.get("email")),
-     password: String(data.get("password")),
-   });
-   if (error) return setNote(error.message ?? "Sign-up failed.");
-   window.location.href = "/dashboard";
- }
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setNote("");
+    const data = new FormData(e.currentTarget);
+    const { error } = await authClient.signUp.email({
+      name: String(data.get("name")),
+      email: String(data.get("email")),
+      password: String(data.get("password")),
+    });
+    if (error) return setNote(error.message ?? "Sign-up failed.");
+    window.location.href = "/dashboard";
+  }
 
   async function googleSignIn() {
     setNote("");
@@ -45,7 +45,7 @@ export default function SignUp() {
     "w-full rounded-xl bg-[#18181b] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#ff4d6d]";
   const social =
     "w-full rounded-xl border border-white/20 py-3 text-sm font-medium hover:bg-white/10";
-  const link = "font-semibold text-[#ff7a92] hover:underline";
+  const link = "text-[#FF4D6D] hover:underline";
 
   return (
     <main className="grid min-h-dvh bg-black text-[#f4f4f5] lg:h-dvh lg:grid-cols-2 lg:grid-rows-1">
@@ -145,10 +145,7 @@ export default function SignUp() {
             </button>
           </form>
 
-          <p
-            role="status"
-            className="min-h-5 text-center text-sm text-[#ffb454]"
-          >
+          <p role="status" className="min-h-5 text-center text-sm text-pop">
             {note}
           </p>
           <div className="space-y-1 text-center text-sm">
