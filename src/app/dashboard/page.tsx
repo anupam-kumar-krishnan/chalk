@@ -1,11 +1,29 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import DashboardView from "@/components/DashboardView";
+import VerifiedToast from "@/components/VerifiedToast";
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/login");
 
-  return <DashboardView />;
+  if (!session) {
+    // keep the error from an expired or invalid verification link
+    const { error } = await searchParams;
+    redirect(error ? `/login?error=${encodeURIComponent(error)}` : "/login");
+  }
+
+  return (
+    <>
+      <DashboardView />
+      <Suspense fallback={null}>
+        <VerifiedToast />
+      </Suspense>
+    </>
+  );
 }

@@ -27,9 +27,11 @@ export default function SignUp() {
       name: String(data.get("name")),
       email: String(data.get("email")),
       password: String(data.get("password")),
+      callbackURL: "/dashboard?verified=1",
     });
     if (error) return setNote(error.message ?? "Sign-up failed.");
-    window.location.href = "/dashboard";
+    setNote("Check your email for a verification link to continue.");
+    // window.location.href = "/dashboard";
   }
 
   async function googleSignIn() {
