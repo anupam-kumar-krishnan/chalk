@@ -95,6 +95,8 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
   const sep = <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />;
   const popBox =
     "absolute bottom-full mb-2 rounded-xl border border-line bg-panel p-2 shadow-lg";
+  // on narrow canvases, popovers line up with the whole bar, not their button, so they stay on screen
+  const anchor = "relative @max-2xl:static";
 
   return (
     <div
@@ -112,7 +114,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
             defaultValue={current}
             placeholder={isText ? "Text" : "Add label"}
             aria-label={isText ? "Text" : "Label"}
-            className="h-8 w-36 rounded-md border border-line bg-transparent px-2 text-sm text-paper outline-none placeholder:text-mute focus:border-pop"
+            className="h-8 w-36 min-w-0 rounded-md border border-line bg-transparent px-2 text-sm text-paper outline-none placeholder:text-mute focus:border-pop pointer-coarse:text-base @max-md:w-24"
             onBlur={(e) => commit(e.currentTarget.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
@@ -127,7 +129,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
       )}
 
       {/* link */}
-      <div className="relative">
+      <div className={anchor}>
         <button
           className={`${btn} ${shape.link ? "text-paper" : ""}`}
           aria-label="Link"
@@ -160,7 +162,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
               defaultValue={shape.link ?? ""}
               placeholder="https://example.com"
               aria-label="Link URL"
-              className="h-8 w-56 rounded-md border border-line bg-transparent px-2 text-sm text-paper outline-none placeholder:text-mute focus:border-pop"
+              className="h-8 w-56 max-w-[60cqw] min-w-0 rounded-md border border-line bg-transparent px-2 text-sm text-paper outline-none placeholder:text-mute focus:border-pop pointer-coarse:text-base"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   patch({ link: e.currentTarget.value.trim() || undefined });
@@ -187,7 +189,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
       {sep}
 
       {/* fill style + color */}
-      <div className="relative">
+      <div className={anchor}>
         <button
           className={`${btn} gap-1.5`}
           aria-label="Color and style"
@@ -241,7 +243,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
       {sep}
 
       {/* size */}
-      <div className="relative">
+      <div className={anchor}>
         <button
           className={`${btn} gap-1.5 text-paper`}
           aria-label="Size"
@@ -256,7 +258,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
           <div
             role="listbox"
             aria-label="Size"
-            className={`${popBox} right-0 flex w-32 flex-col gap-0.5`}
+            className={`${popBox} right-0 flex w-32 flex-col gap-0.5 [@media(max-height:500px)]:max-h-28 [@media(max-height:500px)]:overflow-y-auto`}
           >
             {SIZE_KEYS.map((k) => (
               <button
@@ -267,7 +269,7 @@ export default function ShapeBar({ shape }: { shape: Shape }) {
                   if (k !== size) patch(sizePatch(shape, k));
                   setPop(null);
                 }}
-                className={`flex h-8 items-center justify-between rounded-md px-2 text-sm hover:bg-line ${size === k ? "text-paper" : "text-mute"}`}
+                className={`flex h-8 shrink-0 items-center justify-between rounded-md px-2 text-sm hover:bg-line ${size === k ? "text-paper" : "text-mute"}`}
               >
                 {SIZE_NAMES[k]}
                 {size === k && <span aria-hidden>✓</span>}

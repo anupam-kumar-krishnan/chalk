@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "motion/react";
 import DocEditor from "@/components/DocEditor";
@@ -16,13 +16,31 @@ const modes: { id: ViewMode; label: string }[] = [
   { id: "diagram", label: "Diagram" },
 ];
 
+// Too narrow or too short to show two panes (phones in either orientation)
+const COMPACT = "(max-width: 767px), (max-height: 500px)";
+
+const subscribe = (onChange: () => void) => {
+  const query = window.matchMedia(COMPACT);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
 export default function Workspace() {
   const { mode, split } = useSelector((s: RootState) => s.ui);
   const dispatch = useDispatch();
   const wrap = useRef<HTMLDivElement>(null);
-  const showDoc = mode !== "diagram",
-    showDiagram = mode !== "doc",
-    both = mode === "both";
+  const compact = useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(COMPACT).matches,
+    () => false,
+  );
+
+  // The saved mode is kept, so "Both" comes back when the screen gets bigger
+  const view: ViewMode = compact && mode === "both" ? "doc" : mode;
+  const tabs = compact ? modes.filter((m) => m.id !== "both") : modes;
+  const showDoc = view !== "diagram",
+    showDiagram = view !== "doc",
+    both = view === "both";
 
   const resize = (clientX: number) => {
     const r = wrap.current!.getBoundingClientRect();
@@ -30,10 +48,10 @@ export default function Workspace() {
   };
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-line px-4 py-2 text-sm">
-        {/* column 1: back arrow and logo together */}
-        <div className="flex items-center gap-2">
+    <div className="flex h-dvh w-full flex-col overflow-hidden">
+      {/* phones: tabs sit beside the logo, leaving the right corner for the Liveblocks badge */}
+      <header className="flex shrink-0 items-center gap-2 border-b border-line px-2 py-2 text-sm md:grid md:grid-cols-[1fr_auto_1fr] md:px-4">
+        <div className="flex items-center gap-1 md:gap-2">
           <a
             href="/dashboard"
             aria-label="Back to dashboard"
@@ -55,9 +73,13 @@ export default function Workspace() {
               <path d="M15 5l-7 7 7 7" />
             </svg>
           </a>
-          <Link href="/" className="flex items-center gap-2 font-bold">
+          <Link
+            href="/"
+            aria-label="Chalk home"
+            className="flex items-center gap-2 font-bold"
+          >
             <svg
-              className="h-6 w-6"
+              className="h-6 w-6 shrink-0"
               aria-hidden="true"
               fill="#FF4D6D"
               xmlns="http://www.w3.org/2000/svg"
@@ -76,25 +98,24 @@ export default function Workspace() {
               <path d="M292.898,111.879L75.385,329.392c-8.253,11.619-7.184,27.873,3.224,38.281c11.609,11.609,30.497,11.609,42.106,0 l213.988-213.988L292.898,111.879z" />
               <path d="M500.698,63.952l-52.65-52.65c-15.07-15.07-39.502-15.07-54.573,0l-11.313,11.313l107.223,107.223l11.313-11.313 C515.768,103.455,515.768,79.023,500.698,63.952z" />
             </svg>
-            Chalk
+            <span className="hidden sm:inline">Chalk</span>
           </Link>
         </div>
 
-        {/* column 2: view tabs */}
         <div
           role="tablist"
           aria-label="View"
           className="flex rounded-lg border border-line bg-panel p-1"
         >
-          {modes.map((m) => (
+          {tabs.map((m) => (
             <button
               key={m.id}
               role="tab"
-              aria-selected={mode === m.id}
+              aria-selected={view === m.id}
               onClick={() => dispatch(setMode(m.id))}
-              className={`relative rounded-md px-4 py-1 ${mode === m.id ? "text-ink" : "text-mute hover:text-paper"}`}
+              className={`relative rounded-md px-3 py-1.5 md:px-4 md:py-1 ${view === m.id ? "text-ink" : "text-mute hover:text-paper"}`}
             >
-              {mode === m.id && (
+              {view === m.id && (
                 <motion.span
                   layoutId="mode-pill"
                   className="absolute inset-0 rounded-md bg-paper"
@@ -105,19 +126,16 @@ export default function Workspace() {
             </button>
           ))}
         </div>
-
-        {/* column 3: keeps the tabs centred */}
-        <span />
       </header>
       <FileSync>
         <main
           ref={wrap}
           style={{ "--split": `${split}%` } as React.CSSProperties}
-          className="flex min-h-0 flex-1 flex-col md:flex-row"
+          className="flex min-h-0 min-w-0 flex-1"
         >
           {/* stays mounted when hidden, so others' doc edits keep arriving */}
           <section
-            className={`min-h-0 min-w-0 ${!showDoc ? "hidden" : both ? "basis-1/2 md:basis-(--split) md:grow-0 md:shrink-0" : "flex-1"}`}
+            className={`min-h-0 min-w-0 overflow-auto ${!showDoc ? "hidden" : both ? "shrink-0 basis-(--split)" : "flex-1"}`}
           >
             <DocEditor />
           </section>
@@ -130,7 +148,7 @@ export default function Workspace() {
               aria-valuemin={20}
               aria-valuemax={80}
               tabIndex={0}
-              className="group hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-line transition-colors hover:bg-pop focus-visible:bg-pop md:block"
+              className="relative w-1.5 shrink-0 cursor-col-resize touch-none bg-line transition-colors after:absolute after:inset-y-0 after:-inset-x-2 after:z-10 hover:bg-pop focus-visible:bg-pop"
               onPointerDown={(e) =>
                 e.currentTarget.setPointerCapture(e.pointerId)
               }
@@ -145,8 +163,8 @@ export default function Workspace() {
             />
           )}
           {showDiagram && (
-            <section className="flex min-h-0 min-w-0 flex-1 flex-col border-t border-line md:border-t-0">
-              <div className="min-h-0 flex-1">
+            <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              <div className="relative min-h-0 flex-1">
                 <Canvas />
               </div>
               <AiBar />

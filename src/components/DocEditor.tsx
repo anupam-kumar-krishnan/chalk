@@ -52,7 +52,9 @@ const Caret = () => (
     <path d="M7 10l5 5 5-5" />
   </svg>
 );
-const Sep = () => <span className="mx-1 h-5 w-px bg-line" aria-hidden />;
+const Sep = () => (
+  <span className="mx-1 h-5 w-px bg-line @max-xl:hidden" aria-hidden />
+);
 const btn =
   "flex h-9 min-w-9 items-center justify-center gap-0.5 rounded-lg px-2 text-mute hover:bg-line hover:text-paper disabled:opacity-40";
 const ctl =
@@ -333,7 +335,10 @@ export default function DocEditor() {
   };
 
   return (
-    <div className="relative flex h-full flex-col" onKeyDown={onKeyDown}>
+    <div
+      className="@container relative flex h-full flex-col"
+      onKeyDown={onKeyDown}
+    >
       <input
         value={title}
         onChange={(e) => dispatch(setTitle(e.target.value))}
@@ -347,7 +352,7 @@ export default function DocEditor() {
           editor.commands.focus("start");
         }}
         aria-label="Doc title"
-        className="bg-transparent px-6 pt-6 text-2xl font-bold outline-none"
+        className="w-full min-w-0 bg-transparent px-6 pt-6 text-2xl font-bold outline-none @max-xl:px-4 @max-xl:pt-3 @max-xl:text-xl"
       />
 
       {editor.isActive("table") && (
@@ -355,7 +360,7 @@ export default function DocEditor() {
           role="toolbar"
           aria-label="Table"
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute top-4 right-4 z-10 flex gap-0.5 rounded-lg border border-line bg-panel p-0.5"
+          className="absolute top-4 right-4 z-10 flex gap-0.5 rounded-lg border border-line bg-panel p-0.5 @max-xl:static @max-xl:mx-2 @max-xl:mt-2 @max-xl:flex-wrap"
         >
           <button className={ctl} onClick={() => c().addRowAfter().run()}>
             + Row
@@ -375,7 +380,7 @@ export default function DocEditor() {
         </div>
       )}
 
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-4 pb-24">
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-4 pb-24 break-words @max-xl:pb-4 [&_img]:max-w-full [&_pre]:overflow-x-auto">
         <div
           ref={page}
           className="relative"
@@ -397,7 +402,7 @@ export default function DocEditor() {
       <div
         ref={bar}
         onMouseDown={(e) => e.preventDefault()}
-        className="absolute bottom-4 left-4 z-10"
+        className="absolute bottom-4 left-4 z-10 @max-xl:relative @max-xl:bottom-0 @max-xl:left-0 @max-xl:shrink-0 @max-xl:border-t @max-xl:border-line @max-xl:p-2"
       >
         {status === "error" && (
           <p
@@ -412,7 +417,7 @@ export default function DocEditor() {
           <div
             role="menu"
             aria-label="Insert"
-            className="absolute bottom-full left-0 mb-2 w-64 rounded-xl border border-line bg-panel p-2 text-sm"
+            className="absolute bottom-full left-0 mb-2 max-h-[45dvh] w-64 overflow-y-auto rounded-xl border border-line bg-panel p-2 text-sm @max-xl:left-2"
           >
             {item(
               "Table",
@@ -496,7 +501,7 @@ export default function DocEditor() {
         <div
           role="toolbar"
           aria-label="Formatting"
-          className="flex items-center rounded-xl border border-line bg-panel p-1.5"
+          className="flex items-center rounded-xl border border-line bg-panel p-1.5 @max-xl:flex-wrap @max-xl:justify-center"
         >
           <button
             className={`${btn} ${menu === "plus" ? "bg-line text-paper" : ""}`}
