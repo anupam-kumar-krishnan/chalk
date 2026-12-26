@@ -2,13 +2,91 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ChalkMark from "@/components/ChalkMark";
-import FileRow, { type FileItem } from "@/components/FileRow";
+import FileRow, {
+  Icon,
+  icons,
+  type FileItem,
+  type Folder,
+} from "@/components/FileRow";
+import Spaces from "@/components/Spaces";
 import { createAuthClient } from "better-auth/react";
 import Templates from "@/components/Templates";
 import UpgradeModal from "@/components/UpgradeModal";
 
 const authClient = createAuthClient();
 const FILE_LIMIT = 3;
+
+const VIEWS = [
+  { id: "all", label: "All files", icon: icons.file },
+  { id: "private", label: "Private", icon: icons.lock },
+  { id: "archive", label: "Archive", icon: icons.archive },
+];
+
+type DialogProps = {
+  title: string;
+  action: string;
+  value?: string; // leave out for a confirm dialog with no input
+  message?: string;
+  onSubmit: (value: string) => void;
+};
+
+function FolderDialog({
+  title,
+  action,
+  value,
+  message,
+  onSubmit,
+  onClose,
+}: DialogProps & { onClose: () => void }) {
+  const [text, setText] = useState(value ?? "");
+  const [dialog, setDialog] = useState<DialogProps | null>(null);
+  return (
+    <dialog
+      ref={(el) => {
+        if (el && !el.open) el.showModal();
+      }}
+      onClose={onClose}
+      aria-label={title}
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-line bg-panel p-5 text-paper shadow-2xl backdrop:bg-black/60"
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (value !== undefined && !text.trim()) return;
+          onSubmit(text.trim());
+          onClose();
+        }}
+      >
+        <h2 className="text-lg font-bold">{title}</h2>
+        {message && <p className="mt-2 text-sm text-mute">{message}</p>}
+        {value !== undefined && (
+          <input
+            required
+            maxLength={60}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onFocus={(e) => e.target.select()}
+            placeholder="Folder name"
+            aria-label="Folder name"
+            className="mt-4 w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm outline-none focus:border-pop"
+          />
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg px-4 py-2 text-sm text-mute hover:bg-line hover:text-paper"
+          >
+            Cancel
+          </button>
+          <button className="rounded-lg bg-pop px-4 py-2 text-sm font-medium text-ink hover:opacity-90">
+            {action}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
 
 // pass children to show another page beside the sidebar
 export default function Dashboard({
@@ -17,6 +95,9 @@ export default function Dashboard({
   children?: React.ReactNode;
 }) {
   const [files, setFiles] = useState<FileItem[] | null>(null);
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [dialog, setDialog] = useState<DialogProps | null>(null);
+  const [view, setView] = useState("all"); // all, private, archive or a folder id
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [upgrade, setUpgrade] = useState(false);
@@ -33,11 +114,23 @@ export default function Dashboard({
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // a view picked from another page arrives in the URL hash
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    setView(hash);
+    window.history.replaceState({}, "", window.location.pathname);
+  }, []);
+
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/files", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      setFiles(await res.json());
+      const [fileRes, folderRes] = await Promise.all([
+        fetch("/api/files", { cache: "no-store" }),
+        fetch("/api/folders", { cache: "no-store" }),
+      ]);
+      if (!fileRes.ok || !folderRes.ok) throw new Error();
+      setFiles(await fileRes.json());
+      setFolders(await folderRes.json());
       setError("");
     } catch {
       setError("Couldn't load your files. Refresh to try again.");
@@ -48,17 +141,79 @@ export default function Dashboard({
     load();
   }, [load]);
 
-  const create = async () => {
-    const res = await fetch("/api/files", { method: "POST" });
-    if (!res.ok) return setError((await res.json()).error);
+  const create = async (folderId: string | null = null) => {
+    const res = await fetch("/api/files", {
+      method: "POST",
+      body: JSON.stringify({ folderId }),
+    });
+    if (!res.ok) return setToast((await res.json()).error);
     window.location.href = `/workspace?id=${(await res.json()).id}`;
   };
+
+  const select = (next: string) => {
+    if (children) {
+      window.location.href = `/dashboard#${next}`;
+      return;
+    }
+    setView(next);
+    setSidebar(false);
+  };
+
+  const saveFolder = async (path: string, method: string, body?: object) => {
+    const res = await fetch(path, {
+      method,
+      body: body && JSON.stringify(body),
+    });
+    if (!res.ok) setToast("Couldn't update the space. Try again.");
+    else await load();
+    return res.ok;
+  };
+
+  const createFolder = (parentId: string | null) =>
+    setDialog({
+      title: "New folder",
+      action: "Create",
+      value: "",
+      onSubmit: (name) =>
+        saveFolder("/api/folders", "POST", { name, parentId }),
+    });
+
+  const renameFolder = (folder: Folder) =>
+    setDialog({
+      title: "Rename folder",
+      action: "Save",
+      value: folder.name,
+      onSubmit: (name) =>
+        saveFolder(`/api/folders/${folder.id}`, "PATCH", { name }),
+    });
+
+  const deleteFolder = (folder: Folder) =>
+    setDialog({
+      title: `Delete "${folder.name}"?`,
+      action: "Delete",
+      message: "Its subfolders are deleted too. Your files are kept.",
+      onSubmit: async () => {
+        if (await saveFolder(`/api/folders/${folder.id}`, "DELETE"))
+          setView("all");
+      },
+    });
 
   // the limit counts files you own, not ones shared with you
   const used = files?.filter((f) => f.isOwner).length ?? 0;
   const full = used >= FILE_LIMIT;
 
+  const title =
+    VIEWS.find((v) => v.id === view)?.label ??
+    folders.find((f) => f.id === view)?.name ??
+    "All files";
+
   const visible = (files ?? [])
+    .filter((f) => {
+      if (view === "archive") return f.archived;
+      if (f.archived) return false;
+      if (view === "private") return f.isPrivate;
+      return view === "all" || f.folderId === view;
+    })
     .filter((f) => f.title.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => {
       if (sort === "name") return a.title.localeCompare(b.title);
@@ -128,15 +283,41 @@ export default function Dashboard({
           </button>
         </div>
         <div className="flex flex-1 flex-col">
-          <nav aria-label="Files" className="mt-8">
-            <Link
-              href="/dashboard"
-              aria-current={children ? undefined : "page"}
-              onClick={() => setSidebar(false)}
-              className={`block rounded-lg px-3 py-2 text-sm font-medium ${children ? "text-mute hover:bg-line hover:text-paper" : "bg-line text-paper"}`}
-            >
-              All files
-            </Link>
+          <nav aria-label="Files" className="mt-8 space-y-1">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => select(v.id)}
+                aria-current={!children && view === v.id ? "page" : undefined}
+                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${!children && view === v.id ? "bg-line text-paper" : "text-mute hover:bg-line hover:text-paper"}`}
+              >
+                <Icon d={v.icon} />
+                {v.label}
+              </button>
+            ))}
+            <div className="flex items-center justify-between px-3 pt-4 pb-1 text-xs text-mute">
+              <span>SPACES</span>
+              <button
+                type="button"
+                onClick={() => createFolder(null)}
+                aria-label="New space"
+                title="New space"
+                className="rounded p-1 hover:text-paper"
+              >
+                <Icon d={icons.folderPlus} />
+              </button>
+            </div>
+            <Spaces
+              folders={folders}
+              files={files ?? []}
+              view={children ? "" : view}
+              onSelect={select}
+              onCreate={createFolder}
+              onCreateFile={create}
+              onRename={renameFolder}
+              onDelete={deleteFolder}
+            />
           </nav>
 
           <div className="mt-auto space-y-2 pt-4">
@@ -169,7 +350,7 @@ export default function Dashboard({
               )}
             </div>
             <button
-              onClick={create}
+              onClick={() => create()}
               disabled={!files || full}
               className="w-full rounded-lg bg-pop px-4 py-2.5 text-sm font-medium text-ink hover:opacity-90 disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
             >
@@ -210,19 +391,7 @@ export default function Dashboard({
                 }}
                 className="rounded-lg p-2 text-mute hover:bg-line hover:text-paper"
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9" />
-                </svg>
+                <Icon d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9" />
               </button>
             </div>
           </div>
@@ -232,13 +401,15 @@ export default function Dashboard({
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         {children ?? (
           <>
-            <Templates
-              disabled={!files || full}
-              onChange={load}
-              toast={setToast}
-            />
+            {view === "all" && (
+              <Templates
+                disabled={!files || full}
+                onChange={load}
+                toast={setToast}
+              />
+            )}
             <header className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 md:px-8">
-              <h1 className="text-lg font-bold">All files</h1>
+              <h1 className="text-lg font-bold">{title}</h1>
               <div className="flex w-full gap-2 sm:w-auto">
                 <input
                   type="search"
@@ -267,19 +438,21 @@ export default function Dashboard({
                 </p>
               )}
               {!files && !error && <p className="text-mute">Loading files…</p>}
-              {files?.length === 0 && (
-                <p className="text-mute">
-                  No files yet. Select “New file” to start one.
+              {files && !visible.length && (
+                <p className="py-3 text-mute">
+                  {query
+                    ? "No files match your search."
+                    : view === "all"
+                      ? "No files yet. Select “New file” to start one."
+                      : "Nothing here yet."}
                 </p>
-              )}
-              {!!files?.length && !visible.length && (
-                <p className="py-3 text-mute">No files match your search.</p>
               )}
               <ul>
                 {visible.map((f) => (
                   <FileRow
                     key={f.id}
                     file={f}
+                    folders={folders}
                     onChange={load}
                     toast={setToast}
                   />
@@ -299,6 +472,7 @@ export default function Dashboard({
           )}
         </div>
         {upgrade && <UpgradeModal onClose={() => setUpgrade(false)} />}
+        {dialog && <FolderDialog {...dialog} onClose={() => setDialog(null)} />}
       </main>
     </div>
   );

@@ -87,7 +87,7 @@ export default function SignUp() {
       </aside>
 
       <section className="flex min-h-0 flex-col overflow-y-auto px-6 py-4">
-        <div className="m-auto w-full max-w-[17rem] space-y-3">
+        <div className="m-auto w-full max-w-68 space-y-3">
           <Link href="/" className="block text-2xl font-bold lg:hidden">
             Chalk
           </Link>

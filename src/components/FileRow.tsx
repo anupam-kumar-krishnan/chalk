@@ -7,9 +7,14 @@ export type FileItem = {
   title: string;
   updated_at: string;
   isOwner: boolean;
+  isPrivate: boolean;
+  archived: boolean;
+  folderId: string | null;
 };
 
-const Icon = ({ d }: { d: string }) => (
+export type Folder = { id: string; name: string; parentId: string | null };
+
+export const Icon = ({ d }: { d: string }) => (
   <svg
     width="16"
     height="16"
@@ -26,13 +31,19 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 
-const icons = {
+export const icons = {
   file: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2",
   rename: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   invite:
     "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+  lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
+  folder: "M3 6h6l2 2h10v11H3z",
+  folderPlus: "M3 6h6l2 2h10v11H3zM12 11v5M9.5 13.5h5",
+  filePlus: "M7 3h7l5 5v13H7zM14 3v5h5M13 11v6M10 14h6",
+  archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4",
+  chevron: "M9 6l6 6-6 6",
 };
 
 const btn =
@@ -40,10 +51,12 @@ const btn =
 
 export default function FileRow({
   file,
+  folders,
   onChange,
   toast,
 }: {
   file: FileItem;
+  folders: Folder[];
   onChange: () => Promise<void>;
   toast: (message: string) => void;
 }) {
@@ -56,6 +69,7 @@ export default function FileRow({
   const [deleting, setDeleting] = useState(false);
   const [menu, setMenu] = useState(false);
   const url = `/api/files/${file.id}`;
+  const space = folders.find((f) => f.id === file.folderId);
 
   const open = (next: typeof mode, initial = "") => {
     setMenu(false);
@@ -82,6 +96,14 @@ export default function FileRow({
       toast("Couldn't reach the server. Try again.");
     }
     return null;
+  };
+
+  const update = async (body: object, message: string) => {
+    closeMenu();
+    if (await send(url, "PATCH", body)) {
+      toast(message);
+      await onChange();
+    }
   };
 
   // close the form and show the toast right away; a failure replaces the toast
@@ -147,14 +169,22 @@ export default function FileRow({
         ) : (
           <>
             <span className="text-mute">
-              <Icon d={icons.file} />
+              <Icon d={file.isPrivate ? icons.lock : icons.file} />
             </span>
-            <Link
-              href={`/workspace?id=${file.id}`}
-              className="min-w-0 flex-1 truncate py-1 font-medium hover:underline"
-            >
-              {newTitle ?? file.title}
-            </Link>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <Link
+                href={`/workspace?id=${file.id}`}
+                className="truncate py-1 font-medium hover:underline"
+              >
+                {newTitle ?? file.title}
+              </Link>
+              {space && (
+                <span className="flex shrink-0 items-center gap-1 rounded-md bg-panel px-2 py-0.5 text-xs text-mute">
+                  <Icon d={icons.folder} />
+                  {space.name}
+                </span>
+              )}
+            </div>
             <time
               dateTime={file.updated_at}
               className="flex items-center gap-1.5 text-sm text-mute"
@@ -182,7 +212,7 @@ export default function FileRow({
                 <>
                   {/* click anywhere else to close */}
                   <div className="fixed inset-0 z-10" onClick={closeMenu} />
-                  <div className="absolute top-full right-0 z-20 mt-1 w-44 rounded-lg border border-line bg-panel p-1 shadow-lg">
+                  <div className="absolute top-full right-0 z-20 mt-1 w-48 rounded-lg border border-line bg-panel p-1 shadow-lg">
                     {mode === "delete" ? (
                       <>
                         <button
@@ -216,6 +246,54 @@ export default function FileRow({
                               <Icon d={icons.invite} />
                               Invite to edit
                             </button>
+                            <button
+                              onClick={() =>
+                                update(
+                                  { isPrivate: !file.isPrivate },
+                                  file.isPrivate
+                                    ? "Shared with editors"
+                                    : "Made private",
+                                )
+                              }
+                              className={`${btn} w-full`}
+                            >
+                              <Icon d={icons.lock} />
+                              {file.isPrivate
+                                ? "Remove private"
+                                : "Make private"}
+                            </button>
+                            <button
+                              onClick={() =>
+                                update(
+                                  { archived: !file.archived },
+                                  file.archived
+                                    ? "File restored"
+                                    : "File archived",
+                                )
+                              }
+                              className={`${btn} w-full`}
+                            >
+                              <Icon d={icons.archive} />
+                              {file.archived ? "Restore" : "Archive"}
+                            </button>
+                            <select
+                              aria-label="Move to space"
+                              value={file.folderId ?? ""}
+                              onChange={(e) =>
+                                update(
+                                  { folderId: e.target.value || null },
+                                  "File moved",
+                                )
+                              }
+                              className="my-1 w-full rounded-md border border-line bg-panel px-2 py-1.5 text-sm text-mute"
+                            >
+                              <option value="">No space</option>
+                              {folders.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                  {f.name}
+                                </option>
+                              ))}
+                            </select>
                             <button
                               onClick={() => setMode("delete")}
                               className={`${btn} w-full`}
