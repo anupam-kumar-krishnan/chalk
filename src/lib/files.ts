@@ -16,9 +16,11 @@ export async function getRole(
 ) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const email = user.emailVerified ? user.email.toLowerCase() : null;
+  // editors lose access while a file is private
   const [row] = await sql`
     select case when f.owner_id = ${user.id} then 'owner'
-                when e.email is not null then 'editor' end as role
+                when e.email is not null and not f.is_private then 'editor'
+           end as role
     from files f
     left join file_editors e on e.file_id = f.id and e.email = ${email}
     where f.id = ${id}`;

@@ -16,13 +16,36 @@ export async function GET(_: Request, ctx: Ctx) {
   return Response.json(file);
 }
 
-// rename and/or save content; both update "last edited"
 export async function PATCH(req: Request, ctx: Ctx) {
   const { id, role } = await access(ctx);
   if (!role) return fail(404, "File not found.");
   const body = await req.json();
+
+  // private, archive and space: owner only, "last edited" stays the same
+  const { isPrivate, archived, folderId } = body;
+  if ([isPrivate, archived, folderId].some((v) => v !== undefined)) {
+    if (role !== "owner") return fail(403, "Only the owner can do that.");
+    if (folderId) {
+      const [folder] = await sql`
+        select 1 from folders where id = ${folderId}
+          and owner_id = (select owner_id from files where id = ${id})`;
+      if (!folder) return fail(404, "Space not found.");
+    }
+    await sql`
+      update files set
+        is_private = coalesce(${isPrivate ?? null}::boolean, is_private),
+        archived = coalesce(${archived ?? null}::boolean, archived),
+        folder_id = case when ${folderId !== undefined}::boolean
+          then ${folderId ?? null}::uuid else folder_id end
+      where id = ${id}`;
+    return Response.json({ ok: true });
+  }
+
+  // rename and/or save content
   const title =
-    typeof body.title === "string" ? body.title.trim().slice(0, 120) || null : null;
+    typeof body.title === "string"
+      ? body.title.trim().slice(0, 120) || null
+      : null;
   const content =
     body.content === undefined ? null : JSON.stringify(body.content);
   if (title === null && content === null) return fail(400, "Nothing to save.");
@@ -37,7 +60,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
 export async function DELETE(_: Request, ctx: Ctx) {
   const { id, role } = await access(ctx);
-  if (role !== "owner") return fail(403, "Only the owner can delete this file.");
+  if (role !== "owner")
+    return fail(403, "Only the owner can delete this file.");
   await sql`delete from files where id = ${id}`;
   return Response.json({ ok: true });
 }
