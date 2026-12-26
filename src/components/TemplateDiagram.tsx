@@ -36,6 +36,22 @@ export default function TemplateDiagram({
               markerEnd={`url(#${marker})`}
             />
           );
+                  if (s.kind === "rect")
+                    return (
+                      <rect
+                        key={s.id}
+                        x={s.x}
+                        y={s.y}
+                        width={s.w}
+                        height={s.h}
+                        rx="12"
+                        fill={s.color}
+                        fillOpacity={0.15}
+                        stroke={s.color}
+                        strokeOpacity={0.5}
+                        strokeWidth="1.5"
+                      />
+                    );
         if (s.kind === "text")
           return (
             <text
