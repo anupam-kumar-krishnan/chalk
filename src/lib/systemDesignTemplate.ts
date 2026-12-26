@@ -64,8 +64,7 @@ export const bounds = { x: -30, y: -20, w: 840, h: 550 };
 export const title = "E-commerce checkout";
 
 export const html = `
-<br/>
-
+<br />
 <h2>Goal</h2>
 <p>Let a customer pay for a cart without overselling stock or charging twice.</p>
 <h2>Components</h2>

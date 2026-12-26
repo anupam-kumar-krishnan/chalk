@@ -30,4 +30,6 @@ export type Shape = {
   size?: "s" | "m" | "l";
   label?: string;
   link?: string;
+  flipX?: boolean;
+  flipY?: boolean;
 };
