@@ -104,7 +104,7 @@ export default function Toolbar({
       data-tip={`${label} (${key.toUpperCase()})`}
       data-tip-side="right"
       onClick={onClick}
-      className={`relative grid h-10 w-10 place-items-center rounded-lg ${active ? "bg-line text-paper" : "text-mute hover:bg-line/60 hover:text-paper"}`}
+      className={`relative grid h-10 w-10 place-items-center rounded-lg max-md:w-auto max-md:min-w-0 max-md:flex-1 ${active ? "bg-line text-paper" : "text-mute hover:bg-line/60 hover:text-paper"}`}
     >
       {icon}
       <span className="absolute right-1 bottom-0.5 text-[9px] text-mute pointer-coarse:hidden">
@@ -118,7 +118,8 @@ export default function Toolbar({
       role="toolbar"
       aria-orientation="vertical"
       aria-label="Canvas tools"
-      className="absolute top-3 left-3 z-10 flex flex-col gap-1 rounded-xl border border-line bg-panel p-1.5 [@media(max-height:640px)]:flex-row @max-md:grid @max-md:grid-cols-5"
+      // mobile: one full-width row. md and up: same as before
+      className="absolute top-3 left-3 z-10 flex flex-col gap-1 rounded-xl border border-line bg-panel p-1.5 [@media(max-height:640px)]:flex-row max-md:right-3 max-md:flex-row max-md:gap-0 md:@max-md:grid md:@max-md:grid-cols-5"
     >
       {TOOLS.map((t) => (
         <Fragment key={t.id}>

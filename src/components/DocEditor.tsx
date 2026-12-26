@@ -336,7 +336,7 @@ export default function DocEditor() {
 
   return (
     <div
-      className="@container relative flex h-full flex-col"
+      className="@container relative flex h-full flex-col max-md:overflow-x-clip"
       onKeyDown={onKeyDown}
     >
       <input
@@ -501,7 +501,7 @@ export default function DocEditor() {
         <div
           role="toolbar"
           aria-label="Formatting"
-          className="flex items-center rounded-xl border border-line bg-panel p-1.5 @max-xl:flex-wrap @max-xl:justify-center"
+          className="flex items-center rounded-xl border border-line bg-panel p-1.5 @max-xl:flex-wrap @max-xl:justify-center max-md:flex-nowrap! max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-0 max-[360px]:[&>button>:nth-child(2)]:hidden"
         >
           <button
             className={`${btn} ${menu === "plus" ? "bg-line text-paper" : ""}`}
