@@ -12,6 +12,7 @@ import {
   moveShape,
   panBy,
   redo,
+  replaceShapes,
   resizeShape,
   selectShape,
   setTool,
@@ -36,6 +37,8 @@ import {
 import { useCollab } from "@/lib/collab";
 import Cursors from "./Cursors";
 import { exportCanvas } from "@/lib/exportCanvas";
+import ContextMenu from "./ContextMenu";
+import { flip, Order, reorder } from "@/lib/arrange";
 
 // Icon sizing. Size is stored in the shape's w/h (older saved icons have w = 0 → default).
 const ICON_DEFAULT = 48;
@@ -269,9 +272,19 @@ function ShapeView({ s }: { s: Shape }) {
     </g>
   ) : null;
 
+  // mirror flipped icons around their own centre
+  const cx = b.x + b.w / 2,
+    cy = b.y + b.h / 2;
+  const mirror =
+    s.kind === "icon" && (s.flipX || s.flipY)
+      ? `translate(${cx} ${cy}) scale(${s.flipX ? -1 : 1} ${s.flipY ? -1 : 1}) translate(${-cx} ${-cy})`
+      : undefined;
+
   return (
     <>
-      <g style={l.filter ? { filter: l.filter } : undefined}>{body}</g>
+      <g transform={mirror} style={l.filter ? { filter: l.filter } : undefined}>
+        {body}
+      </g>
       {label}
       {badge}
     </>
@@ -366,6 +379,128 @@ export default function Canvas() {
       y: (e.clientY - r.top - view.y) / view.k,
     };
   };
+
+  // ---- right-click menu and its actions ----
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    world: { x: number; y: number };
+  } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  const selection = () => shapes.filter((s) => currentIds.includes(s.id));
+
+  // one undo step, and none if nothing changed
+  const commit = (next: Shape[]) => {
+    if (next.length === shapes.length && next.every((s, i) => s === shapes[i]))
+      return;
+    dispatch(beginChange());
+    dispatch(replaceShapes(next));
+  };
+
+  const copy = () => {
+    if (!selection().length) return;
+    clipboard.current = structuredClone(selection());
+    pasteN.current = 0;
+  };
+  const cut = () => {
+    if (!selection().length) return;
+    copy();
+    commit(shapes.filter((s) => !currentIds.includes(s.id)));
+    applySelection([]);
+  };
+  // with `at`, paste where you right-clicked; otherwise offset from the original
+  const paste = (at?: { x: number; y: number }) => {
+    const src = clipboard.current;
+    if (!src.length) return;
+    pasteN.current += 1;
+    const boxes = src.map(boxOf);
+    const off = PASTE_OFFSET * pasteN.current;
+    const dx = at ? at.x - Math.min(...boxes.map((q) => q.x)) : off;
+    const dy = at ? at.y - Math.min(...boxes.map((q) => q.y)) : off;
+    const added = src.map((s) => ({
+      ...structuredClone(s),
+      id: newId(),
+      x: s.x + dx,
+      y: s.y + dy,
+    }));
+    commit([...shapes, ...added]);
+    applySelection(added.map((s) => s.id));
+  };
+  const arrange = (how: Order) =>
+    commit(reorder(shapes, currentIds, how, boxOf));
+  const mirrorSel = (axis: "x" | "y") =>
+    commit(flip(shapes, currentIds, axis, boxOf));
+
+  // no dependency array on purpose: always sees the latest selection
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (/INPUT|TEXTAREA/.test(t.tagName) || t.isContentEditable) return;
+      const mod = e.metaKey || e.ctrlKey;
+      let run: (() => void) | undefined;
+
+      if (mod && (e.code === "BracketLeft" || e.code === "BracketRight")) {
+        const down = e.code === "BracketLeft";
+        run = () =>
+          arrange(
+            e.shiftKey
+              ? down
+                ? "back"
+                : "front"
+              : down
+                ? "backward"
+                : "forward",
+          );
+      } else if (mod && e.code === "KeyX") run = cut;
+      else if (mod && e.code === "KeyC") {
+        if (window.getSelection()?.toString()) return;
+        run = copy;
+      } else if (mod && e.code === "KeyV") run = () => paste();
+      else if (
+        e.shiftKey &&
+        !mod &&
+        !e.altKey &&
+        (e.code === "KeyH" || e.code === "KeyV")
+      )
+        run = () => mirrorSel(e.code === "KeyH" ? "x" : "y");
+
+      if (!run) return;
+      e.preventDefault();
+      run();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    if ((e.target as Element).tagName === "INPUT") return;
+    e.preventDefault();
+    const world = toWorld(e);
+    const id = (e.target as Element)
+      .closest("[data-shape-id]")
+      ?.getAttribute("data-shape-id");
+    const pad = 14 / view.k; // includes the resize handles
+    if (id) {
+      if (!currentIds.includes(id)) applySelection([id]);
+    } else if (
+      !selection()
+        .map(boxOf)
+        .some(
+          (q) =>
+            world.x >= q.x - pad &&
+            world.x <= q.x + q.w + pad &&
+            world.y >= q.y - pad &&
+            world.y <= q.y + q.h + pad,
+        )
+    ) {
+      applySelection([]);
+    }
+    dispatch(setTool("select"));
+    const r = svg.current!.getBoundingClientRect();
+    setMenu({ x: e.clientX - r.left, y: e.clientY - r.top, world });
+  };
+
   const setDraftBoth = (s: Shape | null) => {
     draftRef.current = s;
     setDraft(s);
@@ -375,6 +510,7 @@ export default function Canvas() {
   // Corner handles ("nw" | "ne" | "sw" | "se") keep the opposite corner fixed.
   // Line/arrow handles ("start" | "end") keep the other endpoint fixed.
   const startResize = (e: React.PointerEvent, handle: Handle) => {
+    if (e.button === 2) return e.stopPropagation();
     if (inGroup) {
       e.stopPropagation();
       const orig = shapes.filter((s) => groupIds.includes(s.id));
@@ -496,7 +632,7 @@ export default function Canvas() {
       }
 
       // Select all / Copy / Paste / Duplicate
-      if (mod && (k === "a" || k === "c" || k === "v" || k === "d")) {
+      if (mod && (k === "a" || k === "d")) {
         // current selection, in z-order
         const grp = group.filter((id) => shapes.some((s) => s.id === id));
         const ids = grp.length > 1 ? grp : selectedId ? [selectedId] : [];
@@ -523,18 +659,6 @@ export default function Canvas() {
         if (k === "a") {
           e.preventDefault();
           if (shapes.length) applySelection(shapes.map((s) => s.id));
-        } else if (k === "c") {
-          // don't hijack copying of highlighted text elsewhere on the page
-          if (window.getSelection()?.toString()) return;
-          if (!current.length) return;
-          e.preventDefault();
-          clipboard.current = structuredClone(current);
-          pasteN.current = 0;
-        } else if (k === "v") {
-          if (!clipboard.current.length) return;
-          e.preventDefault();
-          pasteN.current += 1; // each paste lands a bit further than the last
-          place(clipboard.current, pasteN.current);
         } else {
           // Ctrl+D: duplicate. preventDefault stops the browser's "bookmark this page".
           e.preventDefault();
@@ -543,7 +667,7 @@ export default function Canvas() {
         return;
       }
 
-      if (mod || e.altKey) return;
+      if (mod || e.altKey || (e.shiftKey && (k === "h" || k === "v"))) return;
       if (k === "h") {
         dispatch(setTool("select"));
         setHand(true);
@@ -639,6 +763,7 @@ export default function Canvas() {
   };
 
   const onDown = (e: React.PointerEvent) => {
+    if (e.button === 2) return;
     if (tool === "select" || tool === "icon") return;
     const p = toWorld(e);
     if (tool === "text") {
@@ -831,6 +956,7 @@ export default function Canvas() {
     drag.current = null;
   };
   const grab = (e: React.PointerEvent, kind: "node" | "shape", id: string) => {
+    if (e.button === 2) return e.stopPropagation();
     if (tool !== "select") return;
     e.stopPropagation();
     if (kind === "shape") {
@@ -920,7 +1046,7 @@ export default function Canvas() {
               : ""
         }`}
         onPointerDownCapture={(e) => {
-          if (!hand) return;
+          if (!hand || e.button === 2) return;
           e.stopPropagation(); // don't select, move or draw
           drag.current = { kind: "pan", x: e.clientX, y: e.clientY };
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -937,6 +1063,7 @@ export default function Canvas() {
         }}
         onPointerLeave={() => collab?.room.updatePresence({ cursor: null })}
         onPointerUp={onUp}
+        onContextMenu={onContextMenu}
       >
         <defs>
           <pattern
@@ -990,7 +1117,7 @@ export default function Canvas() {
           height="100%"
           fill="url(#dots)"
           onPointerDown={(e) => {
-            if (tool !== "select") return;
+            if (tool !== "select" || e.button === 2) return;
             // Space (or middle mouse) + drag pans. A plain drag draws a selection box.
             if (spaceDown.current || e.button === 1) {
               drag.current = { kind: "pan", x: e.clientX, y: e.clientY };
@@ -1067,6 +1194,7 @@ export default function Canvas() {
             s.id === editing ? null : (
               <g
                 key={s.id}
+                data-shape-id={s.id}
                 className={tool === "select" ? "cursor-move" : ""}
                 onPointerDown={(e) => grab(e, "shape", s.id)}
                 onDoubleClick={() => s.kind === "text" && setEditing(s.id)}
@@ -1173,6 +1301,84 @@ export default function Canvas() {
           )}
         </g>
       </svg>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={closeMenu}
+          groups={[
+            [
+              {
+                label: "Cut",
+                hint: "Ctrl+X",
+                icon: "M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM8 8l12 10M8 16L20 6",
+                run: cut,
+                disabled: !currentIds.length,
+              },
+              {
+                label: "Copy",
+                hint: "Ctrl+C",
+                icon: "M9 9h11v11H9zM5 15H4V4h11v1",
+                run: copy,
+                disabled: !currentIds.length,
+              },
+              {
+                label: "Paste",
+                hint: "Ctrl+V",
+                icon: "M9 4H6v17h12V4h-3M9 3h6v3H9z",
+                run: () => paste(menu.world),
+                disabled: !clipboard.current.length,
+              },
+            ],
+            [
+              {
+                label: "Send backward",
+                hint: "Ctrl+[",
+                icon: "M12 5v14M6 13l6 6 6-6",
+                run: () => arrange("backward"),
+                disabled: !currentIds.length,
+              },
+              {
+                label: "Bring forward",
+                hint: "Ctrl+]",
+                icon: "M12 19V5M6 11l6-6 6 6",
+                run: () => arrange("forward"),
+                disabled: !currentIds.length,
+              },
+              {
+                label: "Send to back",
+                hint: "Ctrl+Shift+[",
+                icon: "M12 4v12M7 11l5 5 5-5M5 20h14",
+                run: () => arrange("back"),
+                disabled: !currentIds.length,
+              },
+              {
+                label: "Bring to front",
+                hint: "Ctrl+Shift+]",
+                icon: "M12 20V8M7 13l5-5 5 5M5 4h14",
+                run: () => arrange("front"),
+                disabled: !currentIds.length,
+              },
+            ],
+            [
+              {
+                label: "Flip horizontal",
+                hint: "Shift+H",
+                icon: "M12 3v18M9 7L3 17h6zM15 7l6 10h-6z",
+                run: () => mirrorSel("x"),
+                disabled: !currentIds.length,
+              },
+              {
+                label: "Flip vertical",
+                hint: "Shift+V",
+                icon: "M3 12h18M7 9l10-6v6zM7 15l10 6v-6z",
+                run: () => mirrorSel("y"),
+                disabled: !currentIds.length,
+              },
+            ],
+          ]}
+        />
+      )}
       {collab && (
         <Cursors
           pane="diagram"

@@ -208,6 +208,9 @@ const slice = createSlice({
       s.shapes = f.shapes;
       s.selectedId = null;
     },
+    replaceShapes(state, action: PayloadAction<Shape[]>) {
+      state.shapes = action.payload;
+    },
   },
 });
 export const {
@@ -227,6 +230,7 @@ export const {
   moveShape,
   resizeShape,
   deleteShape,
+  replaceShapes,
   beginChange,
   undo,
   redo,

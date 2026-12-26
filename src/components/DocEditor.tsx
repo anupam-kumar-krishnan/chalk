@@ -22,6 +22,7 @@ import { setMode } from "@/store/uiSlice";
 import { generateDiagram } from "@/lib/generate";
 import TurndownService from "turndown";
 import toast from "react-hot-toast";
+import { pickImage } from "@/lib/picImage";
 
 const Ic = ({ children }: { children: ReactNode }) => (
   <svg
@@ -151,7 +152,7 @@ export default function DocEditor() {
         : []),
       Underline,
       Link.configure({ openOnClick: false }),
-      ImageExt,
+      ImageExt.configure({ allowBase64: true }),
       Table,
       TableRow,
       TableHeader,
@@ -240,8 +241,9 @@ export default function DocEditor() {
         .run();
     else c().setLink({ href: url }).run();
   };
-  const addImage = () => {
-    const src = window.prompt("Image URL", "https://");
+
+  const addImage = async () => {
+    const src = await pickImage();
     if (src) c().setImage({ src }).run();
   };
 
