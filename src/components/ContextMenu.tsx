@@ -70,7 +70,7 @@ export default function ContextMenu({
               key={it.label}
               role="menuitem"
               disabled={it.disabled}
-              className="flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm hover:bg-line disabled:opacity-40 disabled:hover:bg-transparent"
+              className="flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm hover:bg-line disabled:opacity-40 disabled:hover:bg-transparent pointer-coarse:py-2.5"
               onClick={() => {
                 it.run();
                 onClose();
@@ -90,7 +90,9 @@ export default function ContextMenu({
                 <path d={it.icon} />
               </svg>
               <span className="flex-1">{it.label}</span>
-              <span className="text-xs text-mute">{it.hint}</span>
+              <span className="text-xs text-mute pointer-coarse:hidden">
+                {it.hint}
+              </span>
             </button>
           ))}
         </div>

@@ -326,6 +326,8 @@ export default function Canvas() {
   const pasteN = useRef(0);
   // Space held = drag the background to pan instead of drawing a selection box
   const spaceDown = useRef(false);
+  // active fingers, for pinch zoom
+  const touches = useRef(new Map<number, { x: number; y: number }>());
   const [draft, setDraft] = useState<Shape | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   // Hand tool: a plain drag pans the canvas, even on top of shapes
@@ -720,7 +722,12 @@ export default function Canvas() {
     if (!boxes.length) return;
     const r = svg.current!.getBoundingClientRect();
     // space taken up by the toolbar (left) and the bottom bars
-    const pad = { left: 90, right: 40, top: 32, bottom: 76 };
+    const pad =
+      r.width < 448
+        ? { left: 16, right: 16, top: 112, bottom: 72 }
+        : window.matchMedia("(max-height: 640px)").matches
+          ? { left: 16, right: 16, top: 72, bottom: 64 }
+          : { left: 90, right: 40, top: 32, bottom: 76 };
     const width = r.width - pad.left - pad.right;
     const height = r.height - pad.top - pad.bottom;
     const x0 = Math.min(...boxes.map((b) => b.x)),
@@ -760,6 +767,33 @@ export default function Canvas() {
     );
     dispatch(selectShape(sid));
     dispatch(setTool("select"));
+  };
+
+  const pinch = (e: React.PointerEvent) => {
+    const map = touches.current;
+    if (!map.has(e.pointerId)) return false;
+    const before = [...map.values()];
+    map.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (map.size < 2) return false;
+    const after = [...map.values()];
+    const mid = (p: typeof after) => ({
+      x: (p[0].x + p[1].x) / 2,
+      y: (p[0].y + p[1].y) / 2,
+    });
+    const dist = (p: typeof after) =>
+      Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+    const a = mid(before),
+      b = mid(after);
+    const r = svg.current!.getBoundingClientRect();
+    dispatch(panBy({ dx: b.x - a.x, dy: b.y - a.y }));
+    dispatch(
+      zoomAt({
+        px: b.x - r.left,
+        py: b.y - r.top,
+        factor: dist(after) / dist(before),
+      }),
+    );
+    return true;
   };
 
   const onDown = (e: React.PointerEvent) => {
@@ -1035,7 +1069,7 @@ export default function Canvas() {
   }
 
   return (
-    <div className="relative h-full w-full">
+    <div className="@container relative h-full w-full">
       <svg
         ref={svg}
         className={`h-full w-full touch-none select-none ${
@@ -1046,8 +1080,19 @@ export default function Canvas() {
               : ""
         }`}
         onPointerDownCapture={(e) => {
+          if (e.pointerType === "touch") {
+            if (e.isPrimary) touches.current.clear();
+            touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (touches.current.size > 1) {
+              e.stopPropagation(); // second finger: stop drawing or dragging
+              drag.current = null;
+              setDraftBoth(null);
+              setMarqueeBoth(null);
+              return;
+            }
+          }
           if (!hand || e.button === 2) return;
-          e.stopPropagation(); // don't select, move or draw
+          e.stopPropagation();
           drag.current = { kind: "pan", x: e.clientX, y: e.clientY };
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
@@ -1055,14 +1100,21 @@ export default function Canvas() {
         aria-label="Diagram canvas"
         onPointerDown={onDown}
         onPointerMove={(e) => {
-          // shared in canvas coordinates, so it's right at any pan or zoom
+          if (pinch(e)) return;
           collab?.room.updatePresence({
             cursor: { pane: "diagram", ...toWorld(e) },
           });
           onMove(e);
         }}
         onPointerLeave={() => collab?.room.updatePresence({ cursor: null })}
-        onPointerUp={onUp}
+        onPointerUp={(e) => {
+          touches.current.delete(e.pointerId);
+          onUp();
+        }}
+        onPointerCancel={(e) => {
+          touches.current.delete(e.pointerId);
+          onUp();
+        }}
         onContextMenu={onContextMenu}
       >
         <defs>
@@ -1119,7 +1171,12 @@ export default function Canvas() {
           onPointerDown={(e) => {
             if (tool !== "select" || e.button === 2) return;
             // Space (or middle mouse) + drag pans. A plain drag draws a selection box.
-            if (spaceDown.current || e.button === 1) {
+            const touch = e.pointerType === "touch";
+            if (touch) {
+              setGroup([]);
+              dispatch(selectShape(null));
+            }
+            if (touch || spaceDown.current || e.button === 1) {
               drag.current = { kind: "pan", x: e.clientX, y: e.clientY };
             } else {
               const p = toWorld(e);
@@ -1259,16 +1316,25 @@ export default function Canvas() {
           )}
 
           {handles.map(([h, cx, cy, cursor]) => (
-            <circle
+            <g
               key={h}
-              cx={cx}
-              cy={cy}
-              r={HANDLE_PX / 2 / view.k}
-              fill="var(--color-pop)"
-              pointerEvents="all"
               style={{ cursor }}
               onPointerDown={(e) => startResize(e, h)}
-            />
+            >
+              <circle
+                cx={cx}
+                cy={cy}
+                r={14 / view.k}
+                fill="transparent"
+                className="hidden pointer-coarse:block"
+              />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={HANDLE_PX / 2 / view.k}
+                fill="var(--color-pop)"
+              />
+            </g>
           ))}
           {editShape && (
             <foreignObject
@@ -1399,7 +1465,7 @@ export default function Canvas() {
         <div
           role="dialog"
           aria-label="Pick an icon"
-          className="absolute top-3 left-17 z-10 grid grid-cols-4 gap-1 rounded-xl border border-line bg-panel p-2"
+          className="absolute top-3 left-17 z-10 grid max-h-[calc(100%-5rem)] grid-cols-4 gap-1 overflow-y-auto rounded-xl border border-line bg-panel p-2 [@media(max-height:640px)]:top-17 [@media(max-height:640px)]:left-3 [@media(max-height:640px)]:max-h-[calc(100%-8rem)] @max-md:top-28! @max-md:left-3! @max-md:max-h-[calc(100%-11rem)]! @max-md:grid-cols-3"
         >
           {ICONS.map(([id, name]) => (
             <button
@@ -1433,7 +1499,10 @@ export default function Canvas() {
         >
           −
         </button>
-        <span className="w-12 text-center text-xs text-mute" aria-live="polite">
+        <span
+          className="w-12 text-center text-xs text-mute @max-md:hidden"
+          aria-live="polite"
+        >
           {Math.round(view.k * 100)}%
         </span>
         <button
@@ -1452,7 +1521,7 @@ export default function Canvas() {
           Fit
         </button>
         <button
-          className={btn}
+          className={`${btn} @max-md:hidden`}
           onClick={() => dispatch(setView({ x: 0, y: 0, k: 1 }))}
         >
           Reset
@@ -1545,7 +1614,9 @@ export default function Canvas() {
           </button>
         </div>
         {selected && tool === "select" && !editing && (
-          <ShapeBar shape={selected} />
+          <div className="@max-2xl:absolute @max-2xl:bottom-full @max-2xl:left-0 @max-2xl:mb-2 @max-2xl:w-max">
+            <ShapeBar shape={selected} />
+          </div>
         )}
       </div>
     </div>
