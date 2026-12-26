@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TemplateDiagram from "@/components/TemplateDiagram";
 import * as systemDesign from "@/lib/systemDesignTemplate";
 import * as userFlow from "@/lib/userFlowTemplate";
+import * as apiDesign from "@/lib/apiDesignTemplate";
 
 // a small copy of a template's diagram, drawn from the same shapes as its page
 const diagramArt = (
@@ -76,6 +77,12 @@ const templates = [
     about: "Capture the agenda, decisions and next steps.",
     art: notesArt,
   },
+  {
+    name: "API design",
+    about: "Plan endpoints, errors and the request flow.",
+    art: diagramArt(apiDesign, "tpl-api"),
+    pro: true,
+  },
 ];
 
 // cards that open a read-only page
@@ -83,6 +90,7 @@ const routes: Record<string, string> = {
   "System design": "/templates/system-design",
   "User flow": "/templates/user-flow",
   "Meeting notes": "/templates/meeting-notes",
+  "API design": "/templates/api-design",
 };
 
 export default function Templates({
@@ -95,6 +103,32 @@ export default function Templates({
   toast: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
+
+  const track = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+
+  // show an arrow only when there's something more on that side
+  const updateEdges = () => {
+    const el = track.current!;
+    setEdge({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  };
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener("resize", updateEdges);
+    return () => window.removeEventListener("resize", updateEdges);
+  }, []);
+
+  const slide = (dir: 1 | -1) =>
+    track.current!.scrollBy({
+      left: dir * (track.current!.clientWidth / 3),
+      behavior: "smooth",
+    });
+
+  const arrowBtn =
+    "absolute top-22 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-panel text-xl shadow-lg hover:border-pop hover:text-pop";
 
   const use = async (name: string) => {
     // opens the read-only page; a file is only made when you duplicate it
@@ -125,28 +159,59 @@ export default function Templates({
       <h2 id="templates" className="mb-3 text-lg font-bold">
         Templates
       </h2>
-      <div className="flex snap-x gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-3">
-        {templates.map((t) => (
+      <div className="relative">
+        {edge.left && (
           <button
-            key={t.name}
-            onClick={() => use(t.name)}
-            disabled={!(t.name in routes) && (disabled || busy)}
-            className="w-72 shrink-0 snap-start overflow-hidden lg:w-auto rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
+            aria-label="Previous templates"
+            className={`${arrowBtn} -left-3`}
+            onClick={() => slide(-1)}
           >
-            <svg
-              viewBox="0 0 320 190"
-              fill="none"
-              className="h-44 w-full border-b border-line bg-ink text-paper"
-              aria-hidden
-            >
-              {t.art}
-            </svg>
-            <span className="block p-3">
-              <span className="block font-medium">{t.name}</span>
-              <span className="block text-sm text-mute">{t.about}</span>
-            </span>
+            ‹
           </button>
-        ))}
+        )}
+        {edge.right && (
+          <button
+            aria-label="Next templates"
+            className={`${arrowBtn} -right-3`}
+            onClick={() => slide(1)}
+          >
+            ›
+          </button>
+        )}
+        <div
+          ref={track}
+          onScroll={updateEdges}
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] lg:grid lg:grid-cols-2 xl:grid-cols-4"
+        >
+          {templates.map((t) => (
+            <button
+              key={t.name}
+              onClick={() => use(t.name)}
+              disabled={!(t.name in routes) && (disabled || busy)}
+              className="w-72 shrink-0 snap-start overflow-hidden lg:w-auto rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
+            >
+              <svg
+                viewBox="0 0 320 190"
+                fill="none"
+                className="h-44 w-full border-b border-line bg-ink text-paper"
+                aria-hidden
+              >
+                {t.art}
+              </svg>
+              <span className="block p-3">
+                <span className="flex items-center justify-between font-medium">
+                  {t.name}
+                  {"pro" in t && (
+                    <span className="rounded-full bg-pop px-2 py-0.5 text-xs text-ink">
+                      Pro
+                    </span>
+                  )}
+                </span>
+                <span className="block text-sm text-mute">{t.about}</span>
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

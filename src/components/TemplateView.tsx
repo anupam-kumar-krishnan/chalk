@@ -5,11 +5,13 @@ import * as systemDesign from "@/lib/systemDesignTemplate";
 import * as userFlow from "@/lib/userFlowTemplate";
 import * as meetingNotes from "@/lib/meetingNotesTemplate";
 import TemplateDiagram from "@/components/TemplateDiagram";
+import * as apiDesign from "@/lib/apiDesignTemplate";
 
 const templates = {
   "system-design": systemDesign,
   "user-flow": userFlow,
   "meeting-notes": meetingNotes,
+  "api-design": apiDesign,
 };
 type Template = (typeof templates)[keyof typeof templates];
 
