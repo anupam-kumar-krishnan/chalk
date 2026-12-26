@@ -95,7 +95,11 @@ function Sync({ file, onReady, children }: Omit<Props, "fileId">) {
 
 export default function Room({ fileId, ...props }: Props) {
   return (
-    <LiveblocksProvider authEndpoint="/api/liveblocks-auth" throttle={50}>
+    <LiveblocksProvider
+      authEndpoint="/api/liveblocks-auth"
+      throttle={50}
+      badgeLocation="top-right"
+    >
       <RoomProvider id={`file:${fileId}`} initialPresence={{ cursor: null }}>
         <Sync {...props} />
       </RoomProvider>

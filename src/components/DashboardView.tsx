@@ -12,6 +12,7 @@ import Spaces from "@/components/Spaces";
 import { createAuthClient } from "better-auth/react";
 import Templates from "@/components/Templates";
 import UpgradeModal from "@/components/UpgradeModal";
+import hotToast from "react-hot-toast";
 
 const authClient = createAuthClient();
 const FILE_LIMIT = 3;
@@ -28,6 +29,8 @@ type DialogProps = {
   value?: string; // leave out for a confirm dialog with no input
   message?: string;
   onSubmit: (value: string) => void;
+  label?: string;
+  maxLength?: number;
 };
 
 function FolderDialog({
@@ -37,9 +40,11 @@ function FolderDialog({
   message,
   onSubmit,
   onClose,
+  label = "Folder name",
+  maxLength = 60,
 }: DialogProps & { onClose: () => void }) {
   const [text, setText] = useState(value ?? "");
-  const [dialog, setDialog] = useState<DialogProps | null>(null);
+
   return (
     <dialog
       ref={(el) => {
@@ -62,12 +67,12 @@ function FolderDialog({
         {value !== undefined && (
           <input
             required
-            maxLength={60}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onFocus={(e) => e.target.select()}
-            placeholder="Folder name"
-            aria-label="Folder name"
+            maxLength={maxLength}
+            placeholder={label}
+            aria-label={label}
             className="mt-4 w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm outline-none focus:border-pop"
           />
         )}
@@ -164,7 +169,7 @@ export default function Dashboard({
       method,
       body: body && JSON.stringify(body),
     });
-    if (!res.ok) setToast("Couldn't update the space. Try again.");
+    if (!res.ok) setToast("Something went wrong. Try again.");
     else await load();
     return res.ok;
   };
@@ -195,6 +200,55 @@ export default function Dashboard({
       onSubmit: async () => {
         if (await saveFolder(`/api/folders/${folder.id}`, "DELETE"))
           setView("all");
+      },
+    });
+
+  const renameFile = (file: FileItem) =>
+    setDialog({
+      title: "Rename doc",
+      action: "Save",
+      label: "Doc name",
+      maxLength: 120,
+      value: file.title,
+      onSubmit: async (title) => {
+        const setTitle = (t: string) =>
+          setFiles(
+            (list) =>
+              list?.map((f) => (f.id === file.id ? { ...f, title: t } : f)) ??
+              null,
+          );
+        setTitle(title); // show it straight away
+        hotToast.success("File renamed", {
+          id: "doc",
+          position: "bottom-right",
+        });
+        const ok = await saveFolder(`/api/files/${file.id}`, "PATCH", {
+          title,
+        });
+        if (!ok) {
+          hotToast.dismiss("File");
+          setTitle(file.title); // undo if the save failed
+        }
+      },
+    });
+
+  const deleteFile = (file: FileItem) =>
+    setDialog({
+      title: `Delete "${file.title}"?`,
+      action: "Delete",
+      message: "This permanently deletes the doc and its diagram.",
+      onSubmit: async () => {
+        // remove it from the screen straight away
+        setFiles((list) => list?.filter((f) => f.id !== file.id) ?? null);
+        hotToast.success("File deleted", {
+          id: "doc",
+          position: "bottom-right",
+        });
+        const ok = await saveFolder(`/api/files/${file.id}`, "DELETE");
+        if (!ok) {
+          hotToast.dismiss("doc");
+          await load(); // bring it back if the delete failed
+        }
       },
     });
 
@@ -317,6 +371,8 @@ export default function Dashboard({
               onCreateFile={create}
               onRename={renameFolder}
               onDelete={deleteFolder}
+              onRenameFile={renameFile}
+              onDeleteFile={deleteFile}
             />
           </nav>
 

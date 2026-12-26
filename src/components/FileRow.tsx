@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import hotToast from "react-hot-toast";
 
 export type FileItem = {
   id: string;
@@ -68,6 +69,7 @@ export default function FileRow({
   const [newTitle, setNewTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [menu, setMenu] = useState(false);
+
   const url = `/api/files/${file.id}`;
   const space = folders.find((f) => f.id === file.folderId);
 
@@ -116,8 +118,12 @@ export default function FileRow({
 
     if (action === "rename") {
       setNewTitle(input);
-      toast("File renamed!");
+      hotToast.success("File renamed", {
+        id: "file",
+        position: "bottom-right",
+      });
       if (await send(url, "PATCH", { title: input })) await onChange();
+      else hotToast.dismiss("file"); // failed: only the error stays
       setNewTitle(null);
     } else {
       toast("Invite sent!");
@@ -131,8 +137,9 @@ export default function FileRow({
 
   const remove = async () => {
     setDeleting(true);
-    toast("File deleted!");
+    hotToast.success("File deleted", { id: "file", position: "bottom-right" });
     if (await send(url, "DELETE")) return onChange();
+    hotToast.dismiss("file");
     setDeleting(false);
     open("view");
   };

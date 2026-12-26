@@ -20,6 +20,8 @@ import { RootState } from "@/store";
 import { setDoc, setTitle } from "@/store/docSlice";
 import { setMode } from "@/store/uiSlice";
 import { generateDiagram } from "@/lib/generate";
+import TurndownService from "turndown";
+import toast from "react-hot-toast";
 
 const Ic = ({ children }: { children: ReactNode }) => (
   <svg
@@ -56,6 +58,63 @@ const ctl =
   "rounded-md px-2 py-1 text-xs text-mute hover:bg-line hover:text-paper disabled:opacity-40";
 
 type Menu = "plus" | "text" | null;
+
+function downloadMarkdown(title: string, html: string) {
+  const td = new TurndownService({
+    headingStyle: "atx",
+    codeBlockStyle: "fenced",
+    bulletListMarker: "-",
+    hr: "---",
+  });
+
+  td.addRule("strike", {
+    filter: ["s", "del"],
+    replacement: (text) => `~~${text}~~`,
+  });
+
+  // checklists
+  td.addRule("task", {
+    filter: (node) => node.getAttribute("data-type") === "taskItem",
+    replacement: (_, node) => {
+      const li = node as HTMLElement;
+      const mark = li.getAttribute("data-checked") === "true" ? "x" : " ";
+      const body = td.turndown(li.querySelector("div")?.innerHTML ?? "");
+      return `- [${mark}] ${body.replace(/\n/g, "\n  ")}\n`;
+    },
+  });
+
+  // Markdown tables need a header row, so the first row becomes the header
+  td.addRule("table", {
+    filter: "table",
+    replacement: (_, node) => {
+      const rows = Array.from((node as HTMLElement).querySelectorAll("tr")).map(
+        (tr) =>
+          Array.from(tr.children).map((cell) =>
+            td
+              .turndown(cell.innerHTML)
+              .replace(/\|/g, "\\|")
+              .replace(/\n+/g, "<br>"),
+          ),
+      );
+      if (!rows.length) return "";
+      const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
+      const divider = line(rows[0].map(() => "---"));
+      return `\n\n${[line(rows[0]), divider, ...rows.slice(1).map(line)].join("\n")}\n\n`;
+    },
+  });
+
+  const name = title.trim() || "Untitled";
+  const markdown = `# ${name}\n\n${td.turndown(html)}\n`;
+  const url = URL.createObjectURL(
+    new Blob([markdown], { type: "text/markdown;charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${name.replace(/[\\/:*?"<>|]/g, "-")}.md`;
+  link.click();
+  toast.success("Markdown downloaded", { id: "download-md" });
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 
 export default function DocEditor() {
   const { title, content } = useSelector((s: RootState) => s.doc);
@@ -221,7 +280,7 @@ export default function DocEditor() {
       key={label}
       className={`${btn} ${active ? "bg-line text-paper" : ""}`}
       aria-label={label}
-      title={label}
+      data-tip={label}
       aria-pressed={active}
       onClick={onClick}
     >
@@ -276,6 +335,15 @@ export default function DocEditor() {
       <input
         value={title}
         onChange={(e) => dispatch(setTitle(e.target.value))}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+          e.preventDefault();
+          const first = editor.state.doc.firstChild;
+          const blank = first?.type.name === "paragraph" && !first.content.size;
+          // reuse an empty first line instead of adding another
+          if (!blank) editor.commands.insertContentAt(0, { type: "paragraph" });
+          editor.commands.focus("start");
+        }}
         aria-label="Doc title"
         className="bg-transparent px-6 pt-6 text-2xl font-bold outline-none"
       />
@@ -431,6 +499,7 @@ export default function DocEditor() {
           <button
             className={`${btn} ${menu === "plus" ? "bg-line text-paper" : ""}`}
             aria-label="Insert"
+            data-tip="Insert"
             aria-haspopup="menu"
             aria-expanded={menu === "plus"}
             onClick={() => setMenu(menu === "plus" ? null : "plus")}
@@ -444,6 +513,7 @@ export default function DocEditor() {
           <button
             className={`${btn} ${menu === "text" ? "bg-line text-paper" : ""}`}
             aria-label="Text style"
+            data-tip="Text style"
             aria-haspopup="menu"
             aria-expanded={menu === "text"}
             onClick={() => setMenu(menu === "text" ? null : "text")}
@@ -510,7 +580,7 @@ export default function DocEditor() {
           <button
             className={btn}
             aria-label="Generate diagram with AI"
-            title="Generate diagram from selection or whole doc"
+            data-tip="Generate diagram from selection or whole doc"
             disabled={status === "loading"}
             onClick={ai}
           >
@@ -521,6 +591,16 @@ export default function DocEditor() {
                 <path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
               </Ic>
             </span>
+          </button>
+          <button
+            className={btn}
+            aria-label="Download as Markdown"
+            data-tip="Download .md"
+            onClick={() => downloadMarkdown(title, editor.getHTML())}
+          >
+            <Ic>
+              <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+            </Ic>
           </button>
         </div>
       </div>

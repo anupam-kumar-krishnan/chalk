@@ -13,6 +13,8 @@ type Props = {
   onRename: (folder: Folder) => void;
   onDelete: (folder: Folder) => void;
   onCreateFile: (folderId: string) => void;
+  onRenameFile: (file: FileItem) => void;
+  onDeleteFile: (file: FileItem) => void;
 };
 
 export default function Spaces(props: Props) {
@@ -89,14 +91,34 @@ export default function Spaces(props: Props) {
                 {files
                   .filter((f) => f.folderId === folder.id && !f.archived)
                   .map((f) => (
-                    <Link
+                    <div
                       key={f.id}
-                      href={`/workspace?id=${f.id}`}
-                      className="ml-6 flex items-center gap-2 py-1.5 text-sm text-mute hover:text-paper"
+                      className="ml-6 flex items-center text-sm text-mute"
                     >
-                      <Icon d={f.isPrivate ? icons.lock : icons.file} />
-                      <span className="truncate">{f.title}</span>
-                    </Link>
+                      <Link
+                        href={`/workspace?id=${f.id}`}
+                        className="flex min-w-0 flex-1 items-center gap-2 py-1.5 hover:text-paper"
+                      >
+                        <Icon d={f.isPrivate ? icons.lock : icons.file} />
+                        <span className="truncate">{f.title}</span>
+                      </Link>
+                      <button
+                        aria-label={`Rename ${f.title}`}
+                        title="Rename"
+                        onClick={() => props.onRenameFile(f)}
+                        className={action}
+                      >
+                        <Icon d={icons.rename} />
+                      </button>
+                      <button
+                        aria-label={`Delete ${f.title}`}
+                        title="Delete"
+                        onClick={() => props.onDeleteFile(f)}
+                        className={action}
+                      >
+                        <Icon d={icons.trash} />
+                      </button>
+                    </div>
                   ))}
               </>
             )}
