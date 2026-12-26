@@ -6,12 +6,14 @@ import * as userFlow from "@/lib/userFlowTemplate";
 import * as meetingNotes from "@/lib/meetingNotesTemplate";
 import TemplateDiagram from "@/components/TemplateDiagram";
 import * as apiDesign from "@/lib/apiDesignTemplate";
+import * as lldDesign from "@/lib/lld-template";
 
 const templates = {
   "system-design": systemDesign,
   "user-flow": userFlow,
   "meeting-notes": meetingNotes,
   "api-design": apiDesign,
+  "lld-design": lldDesign,
 };
 type Template = (typeof templates)[keyof typeof templates];
 
@@ -24,6 +26,7 @@ function Viewer({ template }: { template: Template }) {
 
   const fit = useCallback(() => {
     const r = svg.current!.getBoundingClientRect();
+    if (!r) return;
     const k = Math.min(1.5, r.width / BOUNDS.w, r.height / BOUNDS.h);
     setView({
       k,
@@ -125,6 +128,15 @@ export default function TemplateView({
   const hasDiagram = shapes.length > 0;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [split, setSplit] = useState(40);
+  const main = useRef<HTMLElement>(null);
+
+  // the notes keep between 20% and 80% of the width
+  const clamp = (v: number) => Math.min(80, Math.max(20, v));
+  const resize = (clientX: number) => {
+    const r = main.current!.getBoundingClientRect();
+    setSplit(clamp(((clientX - r.left) / r.width) * 100));
+  };
 
   const duplicate = async () => {
     setBusy(true);
@@ -151,8 +163,24 @@ export default function TemplateView({
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-        <Link href="/dashboard" className="text-sm text-mute hover:text-paper">
-          ← Files
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-1 text-sm text-mute hover:text-paper"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          Files
         </Link>
         <h1 className="font-bold">{title}</h1>
         <span className="border border-line px-2 py-0.5 text-xs text-mute">
@@ -171,11 +199,38 @@ export default function TemplateView({
           </p>
         )}
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto md:flex md:overflow-hidden">
+      <main
+        ref={main}
+        style={{ "--split": `${split}%` } as React.CSSProperties}
+        className="min-h-0 flex-1 overflow-y-auto md:flex md:overflow-hidden"
+      >
         <article
-          className={`doc border-line px-2 py-4 md:overflow-y-auto ${hasDiagram ? "md:w-2/5 md:border-r" : "md:flex-1"}`}
+          className={`doc px-2 py-4 [scrollbar-width:none] md:overflow-y-auto ${hasDiagram ? "md:shrink-0 md:basis-(--split)" : "md:flex-1"}`}
           dangerouslySetInnerHTML={{ __html: html }}
         />
+        {hasDiagram && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize panels"
+            aria-valuenow={Math.round(split)}
+            aria-valuemin={20}
+            aria-valuemax={80}
+            tabIndex={0}
+            className="relative hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-line transition-colors after:absolute after:inset-y-0 after:-inset-x-2 after:z-10 hover:bg-pop focus-visible:bg-pop md:block"
+            onPointerDown={(e) =>
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }
+            onPointerMove={(e) =>
+              e.currentTarget.hasPointerCapture(e.pointerId) &&
+              resize(e.clientX)
+            }
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft") setSplit((v) => clamp(v - 2));
+              if (e.key === "ArrowRight") setSplit((v) => clamp(v + 2));
+            }}
+          />
+        )}
         {hasDiagram && (
           <section className="relative min-h-96 min-w-0 flex-1 border-t border-line md:border-t-0">
             <Viewer template={template} />

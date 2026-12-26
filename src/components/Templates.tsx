@@ -4,6 +4,7 @@ import TemplateDiagram from "@/components/TemplateDiagram";
 import * as systemDesign from "@/lib/systemDesignTemplate";
 import * as userFlow from "@/lib/userFlowTemplate";
 import * as apiDesign from "@/lib/apiDesignTemplate";
+import * as lldDesign from "@/lib/lld-template";
 
 // a small copy of a template's diagram, drawn from the same shapes as its page
 const diagramArt = (
@@ -68,6 +69,18 @@ const templates = [
     art: diagramArt(systemDesign, "tpl-system"),
   },
   {
+    name: "API design",
+    about: "Plan endpoints, errors and the request flow.",
+    art: diagramArt(apiDesign, "tpl-api"),
+    pro: true,
+  },
+  {
+    name: "Low-level design",
+    about: "Model classes and how they relate.",
+    art: diagramArt(lldDesign, "tpl-lld"),
+    pro: true,
+  },
+  {
     name: "User flow",
     about: "Plan each step a user takes, from start to finish.",
     art: diagramArt(userFlow, "tpl-card"),
@@ -77,12 +90,6 @@ const templates = [
     about: "Capture the agenda, decisions and next steps.",
     art: notesArt,
   },
-  {
-    name: "API design",
-    about: "Plan endpoints, errors and the request flow.",
-    art: diagramArt(apiDesign, "tpl-api"),
-    pro: true,
-  },
 ];
 
 // cards that open a read-only page
@@ -91,6 +98,7 @@ const routes: Record<string, string> = {
   "User flow": "/templates/user-flow",
   "Meeting notes": "/templates/meeting-notes",
   "API design": "/templates/api-design",
+  "Low-level design": "/templates/lld-design",
 };
 
 export default function Templates({
@@ -123,12 +131,12 @@ export default function Templates({
 
   const slide = (dir: 1 | -1) =>
     track.current!.scrollBy({
-      left: dir * (track.current!.clientWidth / 3),
+      left: dir * (track.current!.clientWidth / 4),
       behavior: "smooth",
     });
 
   const arrowBtn =
-    "absolute top-22 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-panel text-xl shadow-lg hover:border-pop hover:text-pop";
+    "absolute top-[calc(50%-0.25rem)] z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-panel text-xl shadow-lg hover:border-pop hover:text-pop";
 
   const use = async (name: string) => {
     // opens the read-only page; a file is only made when you duplicate it
@@ -166,7 +174,19 @@ export default function Templates({
             className={`${arrowBtn} -left-3`}
             onClick={() => slide(-1)}
           >
-            ‹
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
           </button>
         )}
         {edge.right && (
@@ -175,20 +195,32 @@ export default function Templates({
             className={`${arrowBtn} -right-3`}
             onClick={() => slide(1)}
           >
-            ›
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
           </button>
         )}
         <div
           ref={track}
           onScroll={updateEdges}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] lg:grid lg:grid-cols-2 xl:grid-cols-4"
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none]"
         >
           {templates.map((t) => (
             <button
               key={t.name}
               onClick={() => use(t.name)}
               disabled={!(t.name in routes) && (disabled || busy)}
-              className="w-72 shrink-0 snap-start overflow-hidden lg:w-auto rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
+              className="w-72 shrink-0 snap-start overflow-hidden lg:w-[calc((100%-1rem)/2)] xl:w-[calc((100%-3rem)/4)] rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
             >
               <svg
                 viewBox="0 0 320 190"

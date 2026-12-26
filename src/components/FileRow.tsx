@@ -175,36 +175,39 @@ export default function FileRow({
           </form>
         ) : (
           <>
-            <span className="text-mute">
+            <span className="self-start pt-1.5 text-mute md:self-auto md:pt-0">
               <Icon d={file.isPrivate ? icons.lock : icons.file} />
             </span>
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Link
-                href={`/workspace?id=${file.id}`}
-                className="truncate py-1 font-medium hover:underline"
+            {/* mobile: name, folder, then date on the right. md and up: one row */}
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-1 md:flex-row md:items-center md:gap-3">
+              <div className="flex w-full min-w-0 flex-col items-start gap-1 md:w-auto md:flex-1 md:flex-row md:items-center md:gap-2">
+                <Link
+                  href={`/workspace?id=${file.id}`}
+                  className="max-w-full truncate py-1 font-medium hover:underline"
+                >
+                  {newTitle ?? file.title}
+                </Link>
+                {space && (
+                  <span className="flex max-w-full shrink-0 items-center gap-1 rounded-md bg-panel px-2 py-0.5 text-xs text-mute">
+                    <Icon d={icons.folder} />
+                    <span className="truncate">{space.name}</span>
+                  </span>
+                )}
+              </div>
+              <time
+                dateTime={file.updated_at}
+                className="flex items-center gap-1.5 text-sm text-mute max-md:-mr-13 max-md:self-end"
               >
-                {newTitle ?? file.title}
-              </Link>
-              {space && (
-                <span className="flex shrink-0 items-center gap-1 rounded-md bg-panel px-2 py-0.5 text-xs text-mute">
-                  <Icon d={icons.folder} />
-                  {space.name}
-                </span>
-              )}
+                <Icon d={icons.clock} />
+                Edited{" "}
+                {new Date(file.updated_at).toLocaleString(undefined, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </time>
             </div>
-            <time
-              dateTime={file.updated_at}
-              className="flex items-center gap-1.5 text-sm text-mute"
-            >
-              <Icon d={icons.clock} />
-              Edited{" "}
-              {new Date(file.updated_at).toLocaleString(undefined, {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
-            </time>
             <div
-              className="relative"
+              className="relative self-start md:self-auto"
               onKeyDown={(e) => e.key === "Escape" && closeMenu()}
             >
               <button
