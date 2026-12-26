@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode } from "react";
+import { Fragment, ReactNode } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { setTool } from "@/store/canvasSlice";
@@ -77,9 +77,42 @@ export const TOOLS: {
   },
 ];
 
-export default function Toolbar() {
+const handIcon = I(
+  <path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-6.5a1.5 1.5 0 013 0V11m0-5a1.5 1.5 0 013 0v7m0-3a1.5 1.5 0 013 0v4a7 7 0 01-7 7h-1a7 7 0 01-5.5-2.7L3 14.5a1.6 1.6 0 012.5-2L8 15" />,
+);
+
+export default function Toolbar({
+  hand,
+  onHand,
+}: {
+  hand: boolean;
+  onHand: (on: boolean) => void;
+}) {
   const tool = useSelector((s: RootState) => s.canvas.tool);
   const dispatch = useDispatch();
+
+  const button = (
+    label: string,
+    key: string,
+    icon: ReactNode,
+    active: boolean,
+    onClick: () => void,
+  ) => (
+    <button
+      aria-pressed={active}
+      aria-label={`${label} (${key.toUpperCase()})`}
+      data-tip={`${label} (${key.toUpperCase()})`}
+      data-tip-side="right"
+      onClick={onClick}
+      className={`relative grid h-10 w-10 place-items-center rounded-lg ${active ? "bg-line text-paper" : "text-mute hover:bg-line/60 hover:text-paper"}`}
+    >
+      {icon}
+      <span className="absolute right-1 bottom-0.5 text-[9px] text-mute">
+        {key.toUpperCase()}
+      </span>
+    </button>
+  );
+
   return (
     <div
       role="toolbar"
@@ -88,23 +121,17 @@ export default function Toolbar() {
       className="absolute top-3 left-3 z-10 flex flex-col gap-1 rounded-xl border border-line bg-panel p-1.5"
     >
       {TOOLS.map((t) => (
-        <button
-          key={t.id}
-          aria-pressed={tool === t.id}
-          aria-label={`${t.label} (${t.key.toUpperCase()})`}
-          title={`${t.label} (${t.key.toUpperCase()})`}
-          onClick={() =>
+        <Fragment key={t.id}>
+          {button(t.label, t.key, t.icon, !hand && tool === t.id, () => {
+            onHand(false);
             dispatch(
               setTool(t.id === "icon" && tool === "icon" ? "select" : t.id),
-            )
-          }
-          className={`relative grid h-10 w-10 place-items-center rounded-lg ${tool === t.id ? "bg-line text-paper" : "text-mute hover:bg-line/60 hover:text-paper"}`}
-        >
-          {t.icon}
-          <span className="absolute right-1 bottom-0.5 text-[9px] text-mute">
-            {t.key.toUpperCase()}
-          </span>
-        </button>
+            );
+          })}
+          {/* the hand sits right under the cursor */}
+          {t.id === "select" &&
+            button("Hand", "h", handIcon, hand, () => onHand(!hand))}
+        </Fragment>
       ))}
     </div>
   );

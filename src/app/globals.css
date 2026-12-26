@@ -9,6 +9,15 @@
   --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
+
+@theme inline {
+  --font-sans: var(--font-satoshi), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
 body {
   background: var(--color-ink);
   color: var(--color-paper);
@@ -162,4 +171,57 @@ body {
   font-size: 0.7rem;
   white-space: nowrap;
   color: var(--color-ink);
+}
+
+[data-tip] {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 50;
+  padding: 5px 9px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 8px;
+  background: #18181b;
+  color: #f4f4f5;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s 0.3s;
+}
+/* left toolbar: show on the right */
+[data-tip-side="right"]::after {
+  bottom: auto;
+  top: 50%;
+  left: calc(100% + 12px);
+  translate: 0 -50%;
+}
+/* buttons at the right edge: don't spill off screen */
+[data-tip-side="end"]::after {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+
+details[open] > summary[data-tip]::after {
+  display: none;
+}
+
+[data-tip-side="bottom"]::after {
+  top: calc(100% + 10px);
+  bottom: auto;
+  left: 0;
+  translate: none;
 }

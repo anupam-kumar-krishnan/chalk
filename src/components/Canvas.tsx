@@ -35,6 +35,7 @@ import {
 } from "@/lib/shapeStyle";
 import { useCollab } from "@/lib/collab";
 import Cursors from "./Cursors";
+import { exportCanvas } from "@/lib/exportCanvas";
 
 // Icon sizing. Size is stored in the shape's w/h (older saved icons have w = 0 → default).
 const ICON_DEFAULT = 48;
@@ -283,6 +284,7 @@ export default function Canvas() {
   const dispatch = useDispatch();
   const collab = useCollab();
   const svg = useRef<SVGSVGElement>(null);
+  const content = useRef<SVGGElement>(null);
   const drag = useRef<{
     kind: "pan" | "node" | "shape" | "create" | "resize" | "marquee";
     id?: string;
@@ -292,7 +294,11 @@ export default function Canvas() {
     // marquee only: ids that were already selected when Shift+drag started
     base?: string[];
     // resize only: fixed (opposite) corner in world space, and which way the dragged corner points
-    rk?: "icon" | "box" | "text" | "start" | "end";
+    rk?: "icon" | "box" | "text" | "start" | "end" | "group";
+    // group resize only: the shapes as they were when the drag started, and the allowed scale
+    orig?: Shape[];
+    kMin?: number;
+    kMax?: number;
     ax?: number;
     ay?: number;
     sx?: 1 | -1;
@@ -309,6 +315,13 @@ export default function Canvas() {
   const spaceDown = useRef(false);
   const [draft, setDraft] = useState<Shape | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  // Hand tool: a plain drag pans the canvas, even on top of shapes
+  const [hand, setHand] = useState(false);
+
+  // picking a drawing tool turns the hand off
+  useEffect(() => {
+    if (tool !== "select") setHand(false);
+  }, [tool]);
 
   // Multi-selection. Redux still holds a single `selectedId` (so ShapeBar and the resize handles keep working).
   // When 2+ shapes are selected, they live in `group` and `selectedId` is null.
@@ -362,6 +375,46 @@ export default function Canvas() {
   // Corner handles ("nw" | "ne" | "sw" | "se") keep the opposite corner fixed.
   // Line/arrow handles ("start" | "end") keep the other endpoint fixed.
   const startResize = (e: React.PointerEvent, handle: Handle) => {
+    if (inGroup) {
+      e.stopPropagation();
+      const orig = shapes.filter((s) => groupIds.includes(s.id));
+      const boxes = orig.map(boxOf);
+      const x0 = Math.min(...boxes.map((q) => q.x)),
+        y0 = Math.min(...boxes.map((q) => q.y)),
+        x1 = Math.max(...boxes.map((q) => q.x + q.w)),
+        y1 = Math.max(...boxes.map((q) => q.y + q.h));
+      const sx: 1 | -1 = handle[1] === "e" ? 1 : -1;
+      const sy: 1 | -1 = handle[0] === "s" ? 1 : -1;
+      // one scale for everything, so no icon or text goes past its own size limits
+      let kMin = 0.1,
+        kMax = 10;
+      orig.forEach((s) => {
+        if (s.kind === "icon") {
+          kMin = Math.max(kMin, ICON_MIN / iconSize(s));
+          kMax = Math.min(kMax, ICON_MAX / iconSize(s));
+        } else if (s.kind === "text") {
+          kMin = Math.max(kMin, FONT_MIN / textSize(s));
+          kMax = Math.min(kMax, FONT_MAX / textSize(s));
+        }
+      });
+      drag.current = {
+        kind: "resize",
+        rk: "group",
+        x: e.clientX,
+        y: e.clientY,
+        ax: sx > 0 ? x0 : x1,
+        ay: sy > 0 ? y0 : y1,
+        sx,
+        sy,
+        w0: Math.max(1, x1 - x0),
+        h0: Math.max(1, y1 - y0),
+        orig,
+        kMin,
+        kMax,
+      };
+      svg.current?.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!selected) return;
     e.stopPropagation();
     const bx = boxOf(selected);
@@ -491,7 +544,13 @@ export default function Canvas() {
       }
 
       if (mod || e.altKey) return;
+      if (k === "h") {
+        dispatch(setTool("select"));
+        setHand(true);
+        return;
+      }
       const t = TOOLS.find((x) => x.key === k);
+      if (t || k === "escape") setHand(false);
       if (t) dispatch(setTool(t.id));
       else if (k === "escape") {
         dispatch(setTool("select"));
@@ -528,11 +587,18 @@ export default function Canvas() {
   const fit = () => {
     const boxes = [
       ...nodes.map((n) => ({ x: n.x, y: n.y, w: NODE_W, h: NODE_H })),
-      ...shapes.map(boxOf),
+      // leave room for the captions under icons
+      ...shapes.map((s) => {
+        const q = boxOf(s);
+        return s.kind === "icon" && s.label ? { ...q, h: q.h + 22 } : q;
+      }),
     ];
     if (!boxes.length) return;
-    const r = svg.current!.getBoundingClientRect(),
-      pad = 40;
+    const r = svg.current!.getBoundingClientRect();
+    // space taken up by the toolbar (left) and the bottom bars
+    const pad = { left: 90, right: 40, top: 32, bottom: 76 };
+    const width = r.width - pad.left - pad.right;
+    const height = r.height - pad.top - pad.bottom;
     const x0 = Math.min(...boxes.map((b) => b.x)),
       x1 = Math.max(...boxes.map((b) => b.x + b.w));
     const y0 = Math.min(...boxes.map((b) => b.y)),
@@ -541,17 +607,14 @@ export default function Canvas() {
       1.5,
       Math.max(
         MIN_K,
-        Math.min(
-          (r.width - pad * 2) / Math.max(1, x1 - x0),
-          (r.height - pad * 2) / Math.max(1, y1 - y0),
-        ),
+        Math.min(width / Math.max(1, x1 - x0), height / Math.max(1, y1 - y0)),
       ),
     );
     dispatch(
       setView({
         k,
-        x: (r.width - (x1 - x0) * k) / 2 - x0 * k,
-        y: (r.height - (y1 - y0) * k) / 2 - y0 * k,
+        x: pad.left + (width - (x1 - x0) * k) / 2 - x0 * k,
+        y: pad.top + (height - (y1 - y0) * k) / 2 - y0 * k,
       }),
     );
   };
@@ -630,6 +693,43 @@ export default function Canvas() {
       const p = toWorld(e);
       const ax = d.ax!,
         ay = d.ay!;
+      if (d.rk === "group") {
+        const k = Math.min(
+          d.kMax!,
+          Math.max(
+            d.kMin!,
+            Math.max(
+              ((p.x - ax) * d.sx!) / d.w0!,
+              ((p.y - ay) * d.sy!) / d.h0!,
+            ),
+          ),
+        );
+        if (!d.moved) dispatch(beginChange()); // one undo step for the whole stretch
+        drag.current = { ...d, moved: true };
+        // always scale from the starting shapes, so rounding never builds up
+        d.orig!.forEach((s) => {
+          const patch = {
+            id: s.id,
+            x: ax + (s.x - ax) * k,
+            y: ay + (s.y - ay) * k,
+            w:
+              s.kind === "icon"
+                ? iconSize(s) * k
+                : s.kind === "text"
+                  ? 0
+                  : s.w * k,
+            h:
+              s.kind === "icon"
+                ? iconSize(s) * k
+                : s.kind === "text"
+                  ? textSize(s) * k
+                  : s.h * k,
+            ...(s.pts && { pts: s.pts.map(([px, py]) => [px * k, py * k]) }),
+          };
+          dispatch(resizeShape(patch));
+        });
+        return;
+      }
       let patch: { x: number; y: number; w: number; h: number };
       if (d.rk === "start") {
         patch = { x: p.x, y: p.y, w: ax - p.x, h: ay - p.y };
@@ -794,11 +894,37 @@ export default function Canvas() {
       }
     : null;
 
+  // corner handles on the box around a multi-selection
+  if (groupOuter && !editing && tool === "select") {
+    const x0 = groupOuter.x0 - 4,
+      y0 = groupOuter.y0 - 4,
+      x1 = groupOuter.x1 + 4,
+      y1 = groupOuter.y1 + 4;
+    handles.push(
+      ["nw", x0, y0, "nwse-resize"],
+      ["ne", x1, y0, "nesw-resize"],
+      ["sw", x0, y1, "nesw-resize"],
+      ["se", x1, y1, "nwse-resize"],
+    );
+  }
+
   return (
     <div className="relative h-full w-full">
       <svg
         ref={svg}
-        className={`h-full w-full touch-none select-none ${tool !== "select" ? "cursor-crosshair" : ""}`}
+        className={`h-full w-full touch-none select-none ${
+          hand
+            ? "cursor-grab active:cursor-grabbing [&_*]:cursor-grab! active:[&_*]:cursor-grabbing!"
+            : tool !== "select"
+              ? "cursor-crosshair"
+              : ""
+        }`}
+        onPointerDownCapture={(e) => {
+          if (!hand) return;
+          e.stopPropagation(); // don't select, move or draw
+          drag.current = { kind: "pan", x: e.clientX, y: e.clientY };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
         role="img"
         aria-label="Diagram canvas"
         onPointerDown={onDown}
@@ -886,7 +1012,10 @@ export default function Canvas() {
             svg.current?.setPointerCapture(e.pointerId);
           }}
         />
-        <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
+        <g
+          ref={content}
+          transform={`translate(${view.x} ${view.y}) scale(${view.k})`}
+        >
           {edges.map((e, i) => {
             const a = byId[e.from],
               c = byId[e.to];
@@ -1001,25 +1130,18 @@ export default function Canvas() {
             />
           )}
 
-          {handles.map(([h, cx, cy, cursor]) => {
-            const hs = HANDLE_PX / view.k;
-            return (
-              <rect
-                key={h}
-                x={cx - hs / 2}
-                y={cy - hs / 2}
-                width={hs}
-                height={hs}
-                rx={hs * 0.2}
-                fill="var(--color-panel)"
-                stroke="var(--color-pop)"
-                strokeWidth={1.5 / view.k}
-                pointerEvents="all"
-                style={{ cursor }}
-                onPointerDown={(e) => startResize(e, h)}
-              />
-            );
-          })}
+          {handles.map(([h, cx, cy, cursor]) => (
+            <circle
+              key={h}
+              cx={cx}
+              cy={cy}
+              r={HANDLE_PX / 2 / view.k}
+              fill="var(--color-pop)"
+              pointerEvents="all"
+              style={{ cursor }}
+              onPointerDown={(e) => startResize(e, h)}
+            />
+          ))}
           {editShape && (
             <foreignObject
               x={editShape.x}
@@ -1060,7 +1182,13 @@ export default function Canvas() {
           })}
         />
       )}
-      <Toolbar />
+      <Toolbar
+        hand={hand}
+        onHand={(on) => {
+          if (on) dispatch(setTool("select"));
+          setHand(on);
+        }}
+      />
       {tool === "icon" && (
         <div
           role="dialog"
@@ -1123,6 +1251,43 @@ export default function Canvas() {
         >
           Reset
         </button>
+        <details className="relative border-l border-line pl-1">
+          <summary
+            aria-label="Download diagram"
+            data-tip="Download diagram"
+            data-tip-side="end"
+            className={`${btn} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+            </svg>
+          </summary>
+          <div className="absolute right-0 bottom-full mb-3 w-36 rounded-lg border border-line bg-panel p-1 shadow-lg">
+            {(["png", "jpeg"] as const).map((type) => (
+              <button
+                key={type}
+                className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-line disabled:opacity-40"
+                disabled={!nodes.length && !shapes.length}
+                onClick={(e) => {
+                  e.currentTarget.closest("details")!.open = false;
+                  exportCanvas(svg.current!, content.current!, type);
+                }}
+              >
+                Download {type === "jpeg" ? "JPG" : "PNG"}
+              </button>
+            ))}
+          </div>
+        </details>
       </div>
       <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2">
         <div
@@ -1133,7 +1298,7 @@ export default function Canvas() {
           <button
             className={btn}
             aria-label="Undo (Ctrl+Z)"
-            title="Undo (Ctrl+Z)"
+            data-tip="Undo (Ctrl+Z)"
             disabled={!past.length}
             onClick={() => dispatch(undo())}
           >
@@ -1154,7 +1319,7 @@ export default function Canvas() {
           <button
             className={btn}
             aria-label="Redo (Ctrl+Shift+Z)"
-            title="Redo (Ctrl+Shift+Z)"
+            data-tip="Redo (Ctrl+Shift+Z)"
             disabled={!future.length}
             onClick={() => dispatch(redo())}
           >
