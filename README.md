@@ -42,6 +42,11 @@ Each file has its own Liveblocks room, and only its owner and invited editors ca
 
 ![Template](./Readme%20Assets/Template.jpeg)
 
+### _Workspace_
+
+![Workspace](./Readme%20Assets/Workspace.jpeg)
+
+
 ## _Getting Started_
 
 You need Node.js 20 or later and a PostgreSQL database with the Better Auth tables and Chalk's `files` and `file_editors` tables.
@@ -78,11 +83,3 @@ npm test
 
 - [Product overview](./PRODUCT.md)
 - [Design guide](./DESIGN.md)
-
-
-
-### _Workspace_
-
-![Workspace](./Readme%20Assets/Workspace.jpeg)
-
-
