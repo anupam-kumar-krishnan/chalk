@@ -6,6 +6,7 @@ import {
   addShape,
   beginChange,
   deleteShape,
+  fitDone,
   MAX_K,
   MIN_K,
   moveNode,
@@ -292,8 +293,17 @@ function ShapeView({ s }: { s: Shape }) {
 }
 
 export default function Canvas() {
-  const { nodes, edges, shapes, tool, selectedId, view, past, future } =
-    useSelector((s: RootState) => s.canvas);
+  const {
+    nodes,
+    edges,
+    shapes,
+    tool,
+    selectedId,
+    view,
+    past,
+    future,
+    needsFit,
+  } = useSelector((s: RootState) => s.canvas);
   const dispatch = useDispatch();
   const collab = useCollab();
   const svg = useRef<SVGSVGElement>(null);
@@ -749,6 +759,13 @@ export default function Canvas() {
       }),
     );
   };
+
+  // zoom to show a diagram the AI has just drawn
+  useEffect(() => {
+    if (!needsFit) return;
+    fit();
+    dispatch(fitDone());
+  });
 
   const placeIcon = (iconId: string) => {
     const r = svg.current!.getBoundingClientRect(),
