@@ -47,3 +47,19 @@ export async function POST(
     return Response.json({ sent: false, link });
   }
 }
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const user = await getUser();
+  if (!user || (await getRole(id, user)) !== "owner")
+    return fail(403, "Only the owner can remove people.");
+  const { email } = await req.json();
+  if (typeof email !== "string") return fail(400, "Choose who to remove.");
+  await sql`
+    delete from file_editors
+    where file_id = ${id} and email = ${email.toLowerCase()}`;
+  return Response.json({ ok: true });
+}
