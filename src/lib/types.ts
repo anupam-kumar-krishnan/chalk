@@ -38,6 +38,9 @@ export type Shape = {
   size?: "s" | "m" | "l";
   label?: string;
   link?: string;
+  font?: "rough" | "clean" | "mono";
+  align?: "left" | "center" | "right";
+  code?: boolean;
   flipX?: boolean;
   flipY?: boolean;
 };

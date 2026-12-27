@@ -27,6 +27,8 @@ import { bbox, ICONS, newId, normalize } from "@/lib/shapes";
 import { IconGlyph, ICONS as ICON_DEFS, resolveIconId } from "@/lib/icons";
 import Toolbar, { TOOLS } from "./Toolbar";
 import ShapeBar from "./ShapeBar";
+import TextToolbar from "./TextToolbar";
+import { LINE, textLayout } from "@/lib/textStyle";
 import {
   DEFAULT_PAPER,
   INK,
@@ -69,14 +71,8 @@ const boxOf = (s: Shape) => {
   if (s.kind === "icon")
     return { x: s.x, y: s.y, w: iconSize(s), h: iconSize(s) };
   if (s.kind === "text") {
-    const fs = textSize(s);
-    // approximate width: ~0.55em per character
-    return {
-      x: s.x,
-      y: s.y,
-      w: Math.max(fs * 2, (s.text?.length ?? 0) * fs * 0.55),
-      h: fs * 1.3,
-    };
+    const { x, y, w, h } = textLayout(s);
+    return { x, y, w, h };
   }
   return bbox(s);
 };
@@ -160,17 +156,49 @@ function ShapeView({ s }: { s: Shape }) {
       );
       break;
     case "text":
-      body = (
-        <text
-          x={s.x}
-          y={s.y + textSize(s) * 1.06}
-          fill={l.col}
-          opacity={l.opacity}
-          fontSize={textSize(s)}
-        >
-          {s.text}
-        </text>
-      );
+      {
+        const t = textLayout(s);
+        const anchor =
+          s.align === "center"
+            ? "middle"
+            : s.align === "right"
+              ? "end"
+              : "start";
+        const x =
+          s.align === "center"
+            ? t.x + t.w / 2
+            : s.align === "right"
+              ? t.x + t.w - t.pad
+              : t.x + t.pad;
+        body = (
+          <>
+            {/* the whole box can be clicked, not just the letters */}
+            <rect
+              x={t.x}
+              y={t.y}
+              width={t.w}
+              height={t.h}
+              rx="6"
+              pointerEvents="all"
+              fill={s.code ? "var(--color-line)" : "transparent"}
+              fillOpacity={s.code ? 0.6 : 1}
+            />
+            <text
+              fill={l.col}
+              opacity={l.opacity}
+              fontSize={t.fs}
+              textAnchor={anchor}
+              style={{ fontFamily: t.font.family, whiteSpace: "pre" }}
+            >
+              {t.lines.map((line, i) => (
+                <tspan key={i} x={x} y={t.y + t.pad + t.fs * (1.06 + i * LINE)}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          </>
+        );
+      }
       break;
     case "icon": {
       const id = resolveIconId(s.text ?? "");
@@ -421,6 +449,13 @@ export default function Canvas() {
     commit(shapes.filter((s) => !currentIds.includes(s.id)));
     applySelection([]);
   };
+
+  const remove = () => {
+    if (!currentIds.length) return;
+    commit(shapes.filter((s) => !currentIds.includes(s.id)));
+    applySelection([]);
+  };
+
   // with `at`, paste where you right-clicked; otherwise offset from the original
   const paste = (at?: { x: number; y: number }) => {
     const src = clipboard.current;
@@ -486,7 +521,7 @@ export default function Canvas() {
   });
 
   const onContextMenu = (e: React.MouseEvent) => {
-    if ((e.target as Element).tagName === "INPUT") return;
+    if (/INPUT|TEXTAREA/.test((e.target as Element).tagName)) return;
     e.preventDefault();
     const world = toWorld(e);
     const id = (e.target as Element)
@@ -1096,6 +1131,17 @@ export default function Canvas() {
               ? "cursor-crosshair"
               : ""
         }`}
+        onDoubleClick={(e) => {
+          if (tool !== "select" || hand) return;
+          const id = document
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest("[data-shape-id]")
+            ?.getAttribute("data-shape-id");
+          const s = shapes.find((x) => x.id === id);
+          // text, icon captions and shapes that already have a label
+          if (s && (s.kind === "text" || s.kind === "icon" || s.label))
+            setEditing(s.id);
+        }}
         onPointerDownCapture={(e) => {
           if (e.pointerType === "touch") {
             if (e.isPrimary) touches.current.clear();
@@ -1265,15 +1311,14 @@ export default function Canvas() {
             </g>
           ))}
           {[...shapes, ...(draft ? [draft] : [])].map((s) =>
-            s.id === editing ? null : (
+            s.id === editing && s.kind === "text" ? null : (
               <g
                 key={s.id}
                 data-shape-id={s.id}
                 className={tool === "select" ? "cursor-move" : ""}
                 onPointerDown={(e) => grab(e, "shape", s.id)}
-                onDoubleClick={() => s.kind === "text" && setEditing(s.id)}
               >
-                <ShapeView s={s} />
+                <ShapeView s={s.id === editing ? { ...s, label: "" } : s} />
               </g>
             ),
           )}
@@ -1353,35 +1398,95 @@ export default function Canvas() {
               />
             </g>
           ))}
-          {editShape && (
-            <foreignObject
-              x={editShape.x}
-              y={editShape.y - 2}
-              width="260"
-              height={Math.max(30, textSize(editShape) * 1.6)}
-            >
-              <input
-                defaultValue={editShape.text}
-                aria-label="Text"
-                className="w-full bg-transparent text-base text-paper outline-none"
-                style={{ fontSize: textSize(editShape) }}
-                ref={(el) => {
-                  if (el) setTimeout(() => el.focus(), 0);
-                }}
-                onPointerDown={(e) => e.stopPropagation()}
-                onKeyDown={(e) =>
-                  (e.key === "Enter" || e.key === "Escape") &&
-                  e.currentTarget.blur()
+          {editShape &&
+            (() => {
+              const isText = editShape.kind === "text";
+              const t = textLayout(editShape);
+              const box = boxOf(editShape);
+              const fs = isText ? t.fs : 13;
+              const align = isText ? (editShape.align ?? "left") : "center";
+              const width = Math.max(isText ? t.w + fs * 6 : 160, 160);
+              const left =
+                align === "center"
+                  ? box.x + box.w / 2 - width / 2
+                  : align === "right"
+                    ? box.x + box.w - width
+                    : box.x + (isText ? t.pad : 0);
+              const top = isText
+                ? box.y + t.pad
+                : editShape.kind === "icon"
+                  ? box.y + box.h + 2
+                  : box.y + box.h / 2 - fs;
+              const save = (value: string) => {
+                const v = value.replace(/\s+$/, "");
+                if (isText) {
+                  if (!v.trim()) dispatch(deleteShape(editShape.id));
+                  else if (v !== editShape.text)
+                    dispatch(updateShape({ id: editShape.id, text: v }));
+                } else if (v.trim() !== (editShape.label ?? "")) {
+                  const patch = { id: editShape.id, label: v.trim() };
+                  dispatch(updateShape(patch));
                 }
-                onBlur={(e) => {
-                  const v = e.currentTarget.value.trim();
-                  if (v) dispatch(updateShape({ id: editShape.id, text: v }));
-                  else dispatch(deleteShape(editShape.id));
-                  setEditing(null);
-                }}
-              />
-            </foreignObject>
-          )}
+                setEditing(null);
+              };
+              return (
+                <foreignObject
+                  key={editShape.id}
+                  x={left}
+                  y={top}
+                  width={width}
+                  height="1"
+                  overflow="visible"
+                >
+                  <textarea
+                    defaultValue={isText ? editShape.text : editShape.label}
+                    aria-label="Text"
+                    wrap="off"
+                    spellCheck={!editShape.code}
+                    rows={isText ? t.lines.length : 1}
+                    className="block w-full resize-none overflow-hidden bg-transparent p-0 outline-none"
+                    style={{
+                      fontSize: fs,
+                      lineHeight: LINE,
+                      textAlign: align,
+                      fontFamily: isText ? t.font.family : undefined,
+                      color: isText
+                        ? (editShape.color ?? "var(--color-paper)")
+                        : "var(--color-paper)",
+                    }}
+                    ref={(el) => {
+                      if (el && !el.dataset.ready) {
+                        el.dataset.ready = "1";
+                        setTimeout(() => {
+                          el.focus();
+                          el.select();
+                        }, 0);
+                      }
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    onInput={(e) => {
+                      const el = e.currentTarget;
+                      el.rows = el.value.split("\n").length;
+                    }}
+                    onKeyDown={(e) => {
+                      // Enter finishes; Shift+Enter (or Enter in code) adds a line
+                      const done =
+                        e.key === "Escape" ||
+                        (e.key === "Enter" &&
+                          (e.ctrlKey ||
+                            e.metaKey ||
+                            (!e.shiftKey && !editShape.code)));
+                      if (done) {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    onBlur={(e) => save(e.currentTarget.value)}
+                  />
+                </foreignObject>
+              );
+            })()}
         </g>
       </svg>
       {menu && (
@@ -1403,6 +1508,13 @@ export default function Canvas() {
                 hint: "Ctrl+C",
                 icon: "M9 9h11v11H9zM5 15H4V4h11v1",
                 run: copy,
+                disabled: !currentIds.length,
+              },
+              {
+                label: "Delete",
+                hint: "Del",
+                icon: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+                run: remove,
                 disabled: !currentIds.length,
               },
               {
@@ -1630,9 +1742,14 @@ export default function Canvas() {
             </svg>
           </button>
         </div>
-        {selected && tool === "select" && !editing && (
+        {(editShape?.kind === "text" ||
+          (selected && tool === "select" && !editing)) && (
           <div className="@max-2xl:absolute @max-2xl:bottom-full @max-2xl:left-0 @max-2xl:mb-2 @max-2xl:w-max">
-            <ShapeBar shape={selected} />
+            {(editShape ?? selected)!.kind === "text" ? (
+              <TextToolbar shape={(editShape ?? selected)!} />
+            ) : (
+              <ShapeBar shape={selected!} />
+            )}
           </div>
         )}
       </div>

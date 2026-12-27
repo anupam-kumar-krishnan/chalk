@@ -32,7 +32,13 @@ async function fontCss(family: string) {
   const name = clean(family.split(",")[0]);
   const out: string[] = [];
   for (const sheet of Array.from(document.styleSheets)) {
-    for (const rule of Array.from(sheet.cssRules)) {
+    let rules: CSSRule[] = [];
+    try {
+      rules = Array.from(sheet.cssRules);
+    } catch {
+      // a stylesheet from another site that can't be read
+    }
+    for (const rule of rules) {
       if (!(rule instanceof CSSFontFaceRule)) continue;
       if (clean(rule.style.getPropertyValue("font-family")) !== name) continue;
       const url = rule.style
@@ -91,7 +97,15 @@ export async function exportCanvas(
     out.setAttribute("height", String(h * scale));
     out.setAttribute("viewBox", `${box.x - pad} ${box.y - pad} ${w} ${h}`);
     const style = document.createElementNS(out.namespaceURI, "style");
-    style.textContent = await fontCss(getComputedStyle(svg).fontFamily);
+    // embed every font the diagram uses, not only the app font
+    const families = new Set(
+      [svg, ...content.querySelectorAll("text")].map(
+        (t) => getComputedStyle(t).fontFamily,
+      ),
+    );
+    style.textContent = (await Promise.all([...families].map(fontCss))).join(
+      "\n",
+    );
     out.append(style, defsCopy, copy);
 
     const img = new Image();
