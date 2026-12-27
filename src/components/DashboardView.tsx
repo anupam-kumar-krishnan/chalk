@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import ChalkMark from "@/components/ChalkMark";
 import FileRow, {
   Icon,
@@ -146,13 +146,24 @@ export default function Dashboard({
     load();
   }, [load]);
 
+  const creating = useRef(false); // stops a double click making two files
+
   const create = async (folderId: string | null = null) => {
+    if (creating.current) return;
+    creating.current = true;
     const res = await fetch("/api/files", {
       method: "POST",
       body: JSON.stringify({ folderId }),
     });
-    if (!res.ok) return setToast((await res.json()).error);
-    window.location.href = `/workspace?id=${(await res.json()).id}`;
+    const data = await res.json();
+    if (!res.ok) {
+      creating.current = false;
+      return setToast(data.error);
+    }
+    hotToast.success("File created!", { id: "doc", position: "bottom-right" });
+    setTimeout(() => {
+      window.location.href = `/workspace?id=${data.id}`;
+    }, 1000);
   };
 
   const select = (next: string) => {

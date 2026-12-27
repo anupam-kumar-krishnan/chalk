@@ -114,7 +114,17 @@ export default function FileRow({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const input = value.trim();
-    if (!input) return;
+    const error = !input
+      ? mode === "invite"
+        ? "Please enter an email."
+        : "Please enter a file name."
+      : mode === "invite" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input)
+        ? "Please enter a valid email."
+        : "";
+    if (error) {
+      hotToast.error(error, { id: "file", position: "bottom-right" });
+      return;
+    }
     const action = mode;
     open("view");
 
@@ -170,6 +180,7 @@ export default function FileRow({
         {mode === "rename" || mode === "invite" ? (
           <form
             onSubmit={submit}
+            noValidate
             className="flex min-w-0 flex-1 items-center gap-2"
           >
             <input
