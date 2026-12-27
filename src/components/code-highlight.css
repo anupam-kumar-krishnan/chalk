@@ -1,0 +1,45 @@
+/* Dark syntax theme, scoped to code blocks in the doc */
+.doc pre {
+  color: #e6edf3;
+  color-scheme: dark;
+  tab-size: 2;
+}
+
+.doc pre :is(.hljs-comment, .hljs-quote) {
+  color: #8b949e;
+  font-style: italic;
+}
+.doc pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-doctag) {
+  color: #ff7b72;
+}
+.doc pre :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+  color: #a5d6ff;
+}
+.doc pre :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) {
+  color: #79c0ff;
+}
+.doc pre :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-name) {
+  color: #7ee787;
+}
+.doc
+  pre
+  :is(.hljs-title, .hljs-section, .hljs-selector-class, .hljs-selector-id) {
+  color: #d2a8ff;
+}
+.doc
+  pre
+  :is(.hljs-built_in, .hljs-type, .hljs-variable, .hljs-template-variable) {
+  color: #ffa657;
+}
+.doc pre :is(.hljs-meta) {
+  color: #8b949e;
+}
+.doc pre :is(.hljs-deletion) {
+  color: #ffa198;
+}
+.doc pre .hljs-emphasis {
+  font-style: italic;
+}
+.doc pre .hljs-strong {
+  font-weight: 700;
+}
