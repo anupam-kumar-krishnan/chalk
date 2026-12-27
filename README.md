@@ -1,6 +1,6 @@
 # _Chalk_
 
-<img width="1600" height="826" alt="image" src="https://github.com/user-attachments/assets/6e3d65c6-17b4-4887-a8fc-dc3931655793" />
+![Banner](./Readme%20Assets/Banner_Chalk.png)
 
 Chalk is an engineering **documentation** workspace that brings **technical docs** and **architecture diagrams** together. Write documentation, visualize systems, and generate diagrams from text, all in one place.
 
