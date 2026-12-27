@@ -1,8 +1,16 @@
 export type DNode = { id: string; label: string; x: number; y: number };
 export type DEdge = { from: string; to: string };
 export type RawDiagram = {
-  nodes: { id: string; label: string }[];
-  edges: DEdge[];
+  type?: "system" | "userflow" | "api" | "lld";
+  nodes: {
+    id: string;
+    label: string;
+    about?: string;
+    icon?: string;
+    fields?: string[];
+    methods?: string[];
+  }[];
+  edges: (DEdge & { label?: string })[];
 };
 export const NODE_W = 140,
   NODE_H = 48;

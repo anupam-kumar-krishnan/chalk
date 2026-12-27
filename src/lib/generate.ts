@@ -1,6 +1,5 @@
 import type { Dispatch, UnknownAction } from "@reduxjs/toolkit";
-import { setDiagram, setStatus } from "@/store/canvasSlice";
-import { autoLayout } from "./layout";
+import { setGenerated, setStatus } from "@/store/canvasSlice";
 
 /** Asks the AI for a diagram and puts it on the canvas. Returns true on success. */
 export async function generateDiagram(
@@ -16,7 +15,7 @@ export async function generateDiagram(
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
-    dispatch(setDiagram({ nodes: autoLayout(data), edges: data.edges }));
+    dispatch(setGenerated(data));
     return true;
   } catch (e) {
     dispatch(setStatus({ status: "error", error: (e as Error).message }));

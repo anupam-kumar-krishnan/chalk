@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
-import { clearCanvas, setDiagram, setStatus } from "@/store/canvasSlice";
-import { autoLayout } from "@/lib/layout";
+import { clearCanvas } from "@/store/canvasSlice";
+import { generateDiagram } from "@/lib/generate";
 
 export default function AiBar() {
   const dispatch = useDispatch();
@@ -11,21 +11,9 @@ export default function AiBar() {
   const { status, error } = useSelector((s: RootState) => s.canvas);
   const [prompt, setPrompt] = useState("");
 
-  async function generate(text: string) {
-    dispatch(setStatus({ status: "loading" }));
-    try {
-      const res = await fetch("/api/diagram", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt: text }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      dispatch(setDiagram({ nodes: autoLayout(data), edges: data.edges }));
-    } catch (e) {
-      dispatch(setStatus({ status: "error", error: (e as Error).message }));
-    }
-  }
+  const generate = (text: string) => {
+    if (status !== "loading") generateDiagram(dispatch, text);
+  };
 
   return (
     <div className="@container shrink-0 border-t border-line p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-3">

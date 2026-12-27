@@ -1,5 +1,6 @@
 import { createSlice, current, PayloadAction } from "@reduxjs/toolkit";
-import { DEdge, DNode, Shape, Tool } from "@/lib/types";
+import { DEdge, DNode, RawDiagram, Shape, Tool } from "@/lib/types";
+import { diagramShapes } from "@/lib/diagramShapes";
 
 export const MIN_K = 0.25,
   MAX_K = 3;
@@ -17,6 +18,7 @@ type State = {
   future: Snap[];
   status: "idle" | "loading" | "error";
   error?: string;
+  needsFit?: boolean;
 };
 const initialState: State = {
   nodes: [],
@@ -93,6 +95,25 @@ const slice = createSlice({
       s.view = { x: 0, y: 0, k: 1 };
       s.status = "idle";
       s.error = undefined;
+    },
+    /** Replaces the last AI diagram and keeps anything drawn by hand. */
+    setGenerated: (s, a: PayloadAction<RawDiagram>) => {
+      record(s);
+      const kept = s.shapes.filter((x) => !x.id.startsWith("ai-"));
+      // place it to the right of what's already there
+      const left = kept.length
+        ? Math.max(...kept.map((x) => Math.max(x.x, x.x + x.w))) + 120
+        : 40;
+      s.shapes = [...kept, ...diagramShapes(a.payload, left)];
+      s.nodes = [];
+      s.edges = [];
+      s.selectedId = null;
+      s.needsFit = true;
+      s.status = "idle";
+      s.error = undefined;
+    },
+    fitDone: (s) => {
+      s.needsFit = false;
     },
     moveNode: (s, a: PayloadAction<{ id: string; dx: number; dy: number }>) => {
       const n = s.nodes.find((n) => n.id === a.payload.id);
@@ -217,6 +238,8 @@ export const {
   loadCanvas,
   applyRemote,
   setDiagram,
+  setGenerated,
+  fitDone,
   moveNode,
   clearCanvas,
   setStatus,
