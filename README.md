@@ -71,22 +71,26 @@ npm test
 
 ## _Screenshots_
 
-### Sign In
+### _Sign In_
 
 ![Sign In](./Readme%20Assets/Sign-in.png)
 
-### Dashboard
+### _Dashboard_
 
-![Dashboard](./Readme%20Assets/Dashboard.png)
+![Dashboard](./Readme%20Assets/Dashboard.jpeg)
 
-### Workspace
+### _Template (Read Only)_
 
-![Workspace](./Readme%20Assets/Workspace.png)
+![Template](./Readme%20Assets/Template.jpeg)
 
-### Profile
+### _Workspace_
+
+![Workspace](./Readme%20Assets/Workspace.jpeg)
+
+### _Profile_
 
 ![Profile](./Readme%20Assets/Profile.png)
 
-### Forgot Password
+### _Forgot Password_
 
 ![Forgot Password](./Readme%20Assets/Forget-password.png)
