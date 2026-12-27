@@ -23,6 +23,8 @@ import { generateDiagram } from "@/lib/generate";
 import TurndownService from "turndown";
 import toast from "react-hot-toast";
 import { pickImage } from "@/lib/picImage";
+import { CodeBlock } from "./CodeBlock";
+import "./code-highlight.css";
 
 const Ic = ({ children }: { children: ReactNode }) => (
   <svg
@@ -142,7 +144,11 @@ export default function DocEditor() {
   const editor = useEditor({
     extensions: [
       // shared docs bring their own undo, which only undoes your own typing
-      collab ? StarterKit.configure({ history: false }) : StarterKit,
+      StarterKit.configure({
+        codeBlock: false, // CodeBlock below replaces it
+        ...(collab && { history: false }),
+      }),
+      CodeBlock,
       ...(collab
         ? [
             Collaboration.configure({ document: collab.ydoc }),
