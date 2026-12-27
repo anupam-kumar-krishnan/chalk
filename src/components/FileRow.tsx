@@ -11,6 +11,7 @@ export type FileItem = {
   isPrivate: boolean;
   archived: boolean;
   folderId: string | null;
+  invitees?: { email: string; name: string | null }[] | null;
 };
 
 export type Folder = { id: string; name: string; parentId: string | null };
@@ -69,6 +70,7 @@ export default function FileRow({
   const [newTitle, setNewTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   const url = `/api/files/${file.id}`;
   const space = folders.find((f) => f.id === file.folderId);
@@ -126,12 +128,28 @@ export default function FileRow({
       else hotToast.dismiss("file"); // failed: only the error stays
       setNewTitle(null);
     } else {
-      toast("Invite sent!");
+      hotToast.success("Invite sent!", {
+        id: "file",
+        position: "bottom-right",
+      });
       const result = await send(`${url}/invite`, "POST", { email: input });
+      if (result) await onChange();
+      if (!result?.sent) hotToast.dismiss("file");
       if (result && !result.sent) {
         toast("Editor added, but the email didn't send.");
         setNote(`Share this link with ${input}: ${result.link}`);
       }
+    }
+  };
+
+  const uninvite = async (email: string) => {
+    setRemoving(null);
+    if (await send(`${url}/invite`, "DELETE", { email })) {
+      hotToast.success("Invite cancelled", {
+        id: "file",
+        position: "bottom-right",
+      });
+      await onChange();
     }
   };
 
@@ -322,6 +340,26 @@ export default function FileRow({
           </>
         )}
       </div>
+      {!!file.invitees?.length && (
+        <ul className="flex flex-wrap gap-2 pr-1 pb-3 pl-8">
+          {file.invitees.map(({ email, name }) => (
+            <li key={email} className="max-w-full">
+              <button
+                onClick={() =>
+                  removing === email ? uninvite(email) : setRemoving(email)
+                }
+                onBlur={() => setRemoving(null)}
+                title={email}
+                className={`max-w-full truncate rounded-full border px-2.5 py-0.5 text-xs ${removing === email ? "border-pop text-pop" : "border-line bg-panel text-mute hover:border-pop hover:text-paper"}`}
+              >
+                {removing === email
+                  ? `Remove ${name || email}?`
+                  : `${name || email} ×`}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {note && (
         <p role="status" className="px-1 pb-3 text-sm text-mute">
           {note}

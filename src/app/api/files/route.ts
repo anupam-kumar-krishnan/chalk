@@ -10,7 +10,13 @@ export async function GET() {
     select id, title, updated_at, is_private as "isPrivate",
       owner_id = ${user.id} as "isOwner",
       owner_id = ${user.id} and archived as archived,
-      case when owner_id = ${user.id} then folder_id end as "folderId"
+           case when owner_id = ${user.id} then
+        (select json_agg(json_build_object('email', e.email, 'name', u.name)
+                         order by e.email)
+         from file_editors e
+         left join "user" u on lower(u.email) = e.email and u."emailVerified"
+         where e.file_id = files.id)
+      end as invitees
     from files
     where owner_id = ${user.id}
        or (not is_private and id in
