@@ -4,6 +4,11 @@ import Link from "next/link";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { motion, MotionConfig } from "motion/react";
 import { createAuthClient } from "better-auth/react";
+import Hero from "@/app/landing/Hero";
+import UrlBoard from "@/app/landing/UrlBoard";
+import TemplateShowcase from "@/app/landing/TemplateShowcase";
+import Bento from "@/app/landing/Bento";
+
 const authClient = createAuthClient();
 
 const body = Instrument_Sans({ subsets: ["latin"], variable: "--font-body" });
@@ -13,7 +18,7 @@ const head = Bricolage_Grotesque({
 });
 
 const css = `
-h1,h2,h3 { font-family:var(--font-head),sans-serif; }
+h1,h2,h3 { font-family:Satoshi,sans-serif; }
 html { scroll-behavior:smooth; }
 body { background:#16181d; color:#ece9e2; }
 :focus-visible { outline:2px solid #8ecdf7; outline-offset:3px; }
@@ -644,28 +649,42 @@ const faqs = [
     "Rectangles, ellipses, arrows, lines, pen strokes, text and icons.",
   ],
 ];
+
 const plans = [
   {
     name: "Free",
     price: "₹0",
-    note: "For trying Chalk out",
-    items: ["Upto 3 docs", "Diagram in every doc", "Unlimited chain sytax"],
+    note: "For trying Chalk out.",
+    icon: "M4 20l1-4L16 5l3 3L8 19z",
+    items: [
+      "Up to 3 docs with side-by-side diagrams",
+      "Manual canvas with nodes, arrows, icons and freehand",
+      "Export to Markdown, PNG and JPG",
+      "Shareable view-only links",
+      "Unlimited chain syntax",
+    ],
     cta: "Start a doc",
     href: "/login",
   },
   {
     name: "Pro",
     price: "₹499",
-    note: "per month",
+    note: "For teams who design systems together.",
+    icon: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
     items: [
-      "Unlimited docs",
-      "AI diagrams drafts",
-      "Priority for new features",
+      "Everything in Free",
+      "Unlimited docs and workspaces",
+      "AI diagram generation",
+      "Full library of system design templates",
+      "Real-time multiplayer editing with live cursors",
+      "@mentions, notifications and editor permissions",
+      "Priority access to new features",
     ],
     cta: "Join the waitlist",
     href: "#",
   },
 ];
+
 const wrap = "mx-auto max-w-6xl px-6";
 const h2 = "mb-16 text-3xl font-semibold tracking-tight md:text-5xl";
 const primary =
@@ -703,9 +722,9 @@ export default function Page() {
           </a>
           <div className="hidden gap-7 text-sm text-[#9b9ca6] md:flex">
             {[
-              ["How it works", "how"],
+              ["How it works", "how-it-works"],
               ["Features", "features"],
-              ["Examples", "examples"],
+              ["Templates", "templates"],
               ["Pricing", "pricing"],
               ["FAQ", "faq"],
             ].map(([l, id]) => (
@@ -724,95 +743,16 @@ export default function Page() {
       </header>
       <main className="[&>section+section]:border-t [&>section+section]:border-white/10 [&>section]:scroll-mt-24 [&>section]:py-24 md:[&>section]:py-36">
         <section className={`${wrap} pt-24! md:pt-8!`}>
-          <div className="hero-top">
-            <div className="crew" aria-hidden="true">
-              <div className="m c1">
-                <span className="typed">Add a queue here</span>
-                <span className="cur">
-                  <svg viewBox="0 0 16 16" width="16" height="16">
-                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
-                  </svg>
-                </span>
-              </div>
-              <div className="m c2">
-                <svg
-                  className="ink"
-                  viewBox="0 0 220 100"
-                  width="220"
-                  height="100"
-                >
-                  <path pathLength={1} d="M20 25H170V75H20V27" />
-                  <text x="98" y="55">
-                    Cache
-                  </text>
-                </svg>
-                <span className="cur">
-                  <svg viewBox="0 0 16 16" width="16" height="16">
-                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
-                  </svg>
-                </span>
-              </div>
-              <div className="m c3">
-                <svg
-                  className="ink"
-                  viewBox="0 0 220 100"
-                  width="220"
-                  height="100"
-                >
-                  <path
-                    pathLength={1}
-                    d="M110 20C185 18 210 45 180 68C145 92 40 88 22 62C5 35 60 16 130 24"
-                  />
-                  <text x="98" y="55">
-                    Idea
-                  </text>
-                </svg>
-                <span className="cur">
-                  <svg viewBox="0 0 16 16" width="16" height="16">
-                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
-                  </svg>
-                </span>
-              </div>
-              <div className="m c4">
-                <span className="typed">API -&gt; Database</span>
-                <span className="cur">
-                  <svg viewBox="0 0 16 16" width="16" height="16">
-                    <path d="M1 1l5.5 14 2-6.5L15 6.5z" />
-                  </svg>
-                </span>
-              </div>
-            </div>
-            <h1 className="text-center text-5xl font-bold leading-[1.02] tracking-tighter md:text-8xl">
-              Explain it in <span className="text-[#ff4d6d]">words.</span>
-              <br />
-              Draw it in <span className="text-[#ff4d6d]">seconds.</span>
-            </h1>
-            <p className="mx-auto mt-6 max-w-xl text-center text-lg text-[#9b9ca6]">
-              A docs and diagramming workspace where AI sketches the first draft
-              of your architecture, and you take it from there.
-            </p>
-            <div className="my-10 mb-35 flex justify-center gap-3">
-              <Link
-                href={session ? "/dashboard" : "/login"}
-                className={primary}
-              >
-                Start a doc
-              </Link>
-              <a
-                href="#how"
-                className="rounded-full border border-white/15 px-6 py-3"
-              >
-                See how it works
-              </a>
-            </div>
-          </div>
-          <LiveBoard />
+          <Hero href={session ? "/dashboard" : "/login"} />
+          <section className={`${wrap} pt-16! md:pt-28!`}>
+            <UrlBoard />
+          </section>
         </section>
-        <section id="how" className={wrap}>
+        <section id="how-it-works" className={wrap}>
           <h2 className={h2}>From a sentence to a shared diagram</h2>
           <Journey />
         </section>
-        <section id="features" className={wrap}>
+        {/* <section id="features" className={wrap}>
           <h2 className={h2}>Built for writing about systems</h2>
           <div className="bento grid gap-6 md:grid-cols-3">
             {features.map(([t, d, span], i) => (
@@ -829,50 +769,75 @@ export default function Page() {
           <p className="mt-6 text-[#9b9ca6]">
             Tools: select, rectangle, ellipse, arrow, line, pen, text and icons.
           </p>
+        </section> */}
+        <section id="features" className={wrap}>
+          <h2 className={h2}>Built for writing about systems</h2>
+          <Bento />
         </section>
-        <section id="examples" className={wrap}>
-          <h2 className={h2}>Start from a prompt</h2>
-          <ul className="border-t border-white/10">
-            {prompts.map((p) => (
-              <li key={p} className="border-b border-white/10">
-                <Link
-                  href={`/workspace?prompt=${encodeURIComponent(p)}`}
-                  className="block py-8 text-lg transition-all hover:pl-4 hover:text-[#ff4d6d] md:text-2xl"
-                >
-                  {p}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <section id="templates" className={wrap}>
+          <h2 className={h2}>Start from a template</h2>
+          <TemplateShowcase href={session ? "/dashboard" : "/login"} />
         </section>
         <section id="pricing" className={wrap}>
           <h2 className={h2}>Free to start</h2>
-          <div className="grid gap-8 md:grid-cols-2">
-            {plans.map((p) => (
-              <div
-                key={p.name}
-                className={`rounded-3xl border p-8 ${p.name === "Pro" ? "border-[#ff4d6d] bg-[#1f2026]" : "border-white/10"}`}
-              >
-                <h3 className="text-xl">{p.name}</h3>
-                <p className="mt-3 text-5xl font-bold">{p.price}</p>
-                <p className="text-sm text-[#9b9ca6]">{p.note}</p>
-                <ul className="my-8 space-y-2 text-[#9b9ca6]">
-                  {p.items.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
-                <Link
-                  href={p.href}
-                  className={
-                    p.name === "Pro"
-                      ? primary
-                      : "inline-block rounded-full border border-white/15 px-6 py-3"
-                  }
+          <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
+            {plans.map((p) => {
+              const pro = p.name === "Pro";
+              return (
+                <div
+                  key={p.name}
+                  className={`flex flex-col rounded-3xl border bg-[#1f2026] p-7 ${pro ? "border-[#ff4d6d]" : "border-white/10"}`}
                 >
-                  {p.cta}
-                </Link>
-              </div>
-            ))}
+                  <span className="flex size-11 -rotate-6 items-center justify-center rounded-xl bg-[#ff4d6d] text-[#16181d]">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="size-6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.8}
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d={p.icon} />
+                    </svg>
+                  </span>
+                  <h3 className="mt-6 text-xl font-bold">{p.name}</h3>
+                  <p className={"mt-1 text-sm text-[#9b9ca6]"}>{p.note}</p>
+                  <ul className="my-6 space-y-3 text-sm">
+                    {p.items.map((x) => (
+                      <li key={x} className="flex items-start gap-3">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#ff4d6d]/15 text-[#ff4d6d]">
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="size-3"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={3}
+                            aria-hidden="true"
+                          >
+                            <path d="M5 13l4 4L19 7" />
+                          </svg>
+                        </span>
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-auto pt-6 text-4xl font-bold">
+                    {p.price}
+                    <span className="text-sm font-normal text-[#9b9ca6]">
+                      {" "}
+                      / month
+                    </span>
+                  </p>
+                  <Link
+                    href={p.href}
+                    className={`mt-5 block rounded-full py-3 text-center font-semibold transition hover:brightness-110 ${pro ? "bg-[#ff4d6d] text-[#16181d]" : "bg-[#ece9e2] text-[#16181d]"}`}
+                  >
+                    {p.cta}
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         </section>
         <section id="faq" className="mx-auto max-w-6xl px-6">
@@ -918,30 +883,33 @@ export default function Page() {
         <div
           className={`${wrap} flex justify-between py-8 text-sm text-[#9b9ca6]`}
         >
-          <span className="flex">
-            <svg
-              xmlns="http://w3.org"
-              viewBox="0 0 512 512"
-              fill="#FFFFFF"
-              className="size-5 shrink-0 mr-2"
-              aria-hidden="true"
-            >
-              <path d="M358.315,177.296L144.327,391.284c-11.609,11.609-11.609,30.497,0,42.106c10.407,10.407,26.662,11.477,38.281,3.224 l217.513-217.513L358.315,177.296z" />
-              <path d="M120.715,457.001c-12.985-12.985-19.115-30.264-18.408-47.309c-17.045,0.708-34.324-5.423-47.31-18.409 c-7.435-7.435-12.61-16.283-15.556-25.685l-12.837,47.647l72.147,72.147l47.647-12.837 C136.999,469.611,128.151,464.437,120.715,457.001z" />
-              <polygon points="16.583,450.447 0,512 61.552,495.417" />
-              <rect
-                x="361.415"
-                y="30.605"
-                transform="matrix(0.7071 -0.7071 0.7071 0.7071 29.1061 311.9788)"
-                width="59.458"
-                height="180.5"
-              />
-              <path d="M292.898,111.879L75.385,329.392c-8.253,11.619-7.184,27.873,3.224,38.281c11.609,11.609,30.497,11.609,42.106,0 l213.988-213.988L292.898,111.879z" />
-              <path d="M500.698,63.952l-52.65-52.65c-15.07-15.07-39.502-15.07-54.573,0l-11.313,11.313l107.223,107.223l11.313-11.313 C515.768,103.455,515.768,79.023,500.698,63.952z" />
-            </svg>{" "}
-            Chalk
-          </span>
-          <span>Crafted by Anupam Kumar Krishnan</span>
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-[#ece9e2]">Chalk</span>
+            <span>Turn a rough idea into a clear system architecture</span>
+          </div>
+
+          <nav aria-label="Footer" className="flex flex-col gap-3">
+            {[
+              ["How it works", "#how-it-works"],
+              ["Features", "#features"],
+              ["Templates", "#templates"],
+              ["Pricing", "#pricing"],
+              ["FAQ", "#faq"],
+            ].map(([label, href]) => (
+              <a key={href} href={href} className="hover:text-[#ece9e2]">
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div className={wrap}>
+          <div className="flex justify-between gap-4 border-t border-white/10 pt-8 pb-10 py-6 text-sm text-[#9b9ca6] md:px-10">
+            <span>© 2026 Chalk</span>
+            <span>
+              Crafted by{" "}
+              <Link href="https://anupam-k-krishnan.vercel.app/">Anupam</Link>
+            </span>
+          </div>
         </div>
         <div
           aria-hidden="true"
