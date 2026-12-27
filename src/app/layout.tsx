@@ -22,7 +22,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap"
+          crossOrigin="anonymous"
+          href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap"
         /> */}
       </head>
       <body>
