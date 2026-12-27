@@ -32,6 +32,16 @@ Chalk is an engineering **documentation** workspace that brings **technical docs
 
 Each file has its own Liveblocks room, and only its owner and invited editors can join. Text, title and diagram changes are shared through a Yjs document and autosaved to PostgreSQL.
 
+## _Screenshots_
+
+### _Dashboard_
+
+![Dashboard](./Readme%20Assets/Dashboard.jpeg)
+
+### _Template (Read Only)_
+
+![Template](./Readme%20Assets/Template.jpeg)
+
 ## _Getting Started_
 
 You need Node.js 20 or later and a PostgreSQL database with the Better Auth tables and Chalk's `files` and `file_editors` tables.
@@ -69,15 +79,7 @@ npm test
 - [Product overview](./PRODUCT.md)
 - [Design guide](./DESIGN.md)
 
-## _Screenshots_
 
-### _Dashboard_
-
-![Dashboard](./Readme%20Assets/Dashboard.jpeg)
-
-### _Template (Read Only)_
-
-![Template](./Readme%20Assets/Template.jpeg)
 
 ### _Workspace_
 
