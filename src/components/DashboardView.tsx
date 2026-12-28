@@ -13,6 +13,7 @@ import { createAuthClient } from "better-auth/react";
 import Templates from "@/components/Templates";
 import UpgradeModal from "@/components/UpgradeModal";
 import hotToast from "react-hot-toast";
+import NotificationBell from "@/components/NotificationBell";
 
 const authClient = createAuthClient();
 const FILE_LIMIT = 3;
@@ -338,6 +339,7 @@ export default function Dashboard({
             <ChalkMark />
             Chalk
           </Link>
+          <NotificationBell />
           <button
             type="button"
             onClick={() => setSidebar(false)}

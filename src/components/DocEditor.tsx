@@ -25,6 +25,7 @@ import toast from "react-hot-toast";
 import { pickImage } from "@/lib/picImage";
 import { CodeBlock } from "./CodeBlock";
 import "./code-highlight.css";
+import { mention } from "@/lib/mention";
 
 const Ic = ({ children }: { children: ReactNode }) => (
   <svg
@@ -159,6 +160,7 @@ export default function DocEditor() {
           ]
         : []),
       Underline,
+      mention,
       Link.configure({ openOnClick: false }),
       ImageExt.configure({ allowBase64: true }),
       Table,
