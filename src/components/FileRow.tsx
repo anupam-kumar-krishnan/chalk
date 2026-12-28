@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import hotToast from "react-hot-toast";
+import ShareModal from "@/components/ShareModal";
 
 export type FileItem = {
   id: string;
@@ -71,6 +72,7 @@ export default function FileRow({
   const [deleting, setDeleting] = useState(false);
   const [menu, setMenu] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [share, setShare] = useState(false);
 
   const url = `/api/files/${file.id}`;
   const space = folders.find((f) => f.id === file.folderId);
@@ -105,7 +107,7 @@ export default function FileRow({
   const update = async (body: object, message: string) => {
     closeMenu();
     if (await send(url, "PATCH", body)) {
-      toast(message);
+      hotToast.success(message, { id: "file", position: "bottom-right" });
       await onChange();
     }
   };
@@ -279,7 +281,10 @@ export default function FileRow({
                         {file.isOwner && (
                           <>
                             <button
-                              onClick={() => open("invite")}
+                              onClick={() => {
+                                closeMenu();
+                                setShare(true);
+                              }}
                               className={`${btn} w-full`}
                             >
                               <Icon d={icons.invite} />
@@ -351,26 +356,14 @@ export default function FileRow({
           </>
         )}
       </div>
-      {!!file.invitees?.length && (
-        <ul className="flex flex-wrap gap-2 pr-1 pb-3 pl-8">
-          {file.invitees.map(({ email, name }) => (
-            <li key={email} className="max-w-full">
-              <button
-                onClick={() =>
-                  removing === email ? uninvite(email) : setRemoving(email)
-                }
-                onBlur={() => setRemoving(null)}
-                title={email}
-                className={`max-w-full truncate rounded-full border px-2.5 py-0.5 text-xs ${removing === email ? "border-pop text-pop" : "border-line bg-panel text-mute hover:border-pop hover:text-paper"}`}
-              >
-                {removing === email
-                  ? `Remove ${name || email}?`
-                  : `${name || email} ×`}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {share && (
+        <ShareModal
+          file={file}
+          onChange={onChange}
+          onClose={() => setShare(false)}
+        />
       )}
+
       {note && (
         <p role="status" className="px-1 pb-3 text-sm text-mute">
           {note}

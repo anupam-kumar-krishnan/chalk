@@ -8,6 +8,7 @@ export async function GET() {
   const email = user.emailVerified ? user.email.toLowerCase() : null;
   const files = await sql`
     select id, title, updated_at, is_private as "isPrivate",
+      folder_id as "folderId",
       owner_id = ${user.id} as "isOwner",
       owner_id = ${user.id} and archived as archived,
            case when owner_id = ${user.id} then
