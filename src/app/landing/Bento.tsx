@@ -237,7 +237,7 @@ function Share() {
         </span>
         <button
           onClick={() => setRevoked(!revoked)}
-          className="rounded-lg border border-[#ff4d6d]/50 px-3 py-1 text-xs text-[#ff4d6d]"
+          className="rounded-lg border border-pop/50 px-3 py-1 text-xs text-pop"
         >
           {revoked ? "Undo" : "Revoke"}
         </button>
@@ -318,7 +318,7 @@ function Templates() {
           key={name}
           aria-pressed={picked === name}
           onClick={() => setPicked(name)}
-          className={`${box} flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm ${picked === name ? "border-[#ff4d6d]!" : ""}`}
+          className={`${box} flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm ${picked === name ? "border-pop!" : ""}`}
         >
           <b>{name}</b>
           <span className="truncate text-xs text-[#9b9ca6]">{note}</span>
@@ -337,7 +337,7 @@ function Templates() {
 export default function Bento() {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6 [&_*]:font-[Satoshi,sans-serif]!">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6 **:font-[Satoshi,sans-serif]!">
         <link
           rel="stylesheet"
           href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap"

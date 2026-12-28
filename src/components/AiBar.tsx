@@ -47,7 +47,7 @@ export default function AiBar() {
           Clear canvas
         </button>
         {status === "error" && (
-          <span role="alert" className="min-w-0 break-words text-pop">
+          <span role="alert" className="min-w-0 wrap-break-words text-pop">
             {error}
           </span>
         )}

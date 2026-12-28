@@ -1126,7 +1126,7 @@ export default function Canvas() {
         ref={svg}
         className={`h-full w-full touch-none select-none ${
           hand
-            ? "cursor-grab active:cursor-grabbing [&_*]:cursor-grab! active:[&_*]:cursor-grabbing!"
+            ? "cursor-grab active:cursor-grabbing **:cursor-grab! active:**:cursor-grabbing!"
             : tool !== "select"
               ? "cursor-crosshair"
               : ""

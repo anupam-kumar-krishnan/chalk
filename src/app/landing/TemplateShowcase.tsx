@@ -453,7 +453,7 @@ export default function Templates({ href }: { href: string }) {
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-xl font-semibold">{t.name}</h3>
                   {t.pro && (
-                    <span className="rounded-full bg-[#ff4d6d] px-3 py-0.5 text-xs font-semibold text-[#16181d]">
+                    <span className="rounded-full bg-pop px-3 py-0.5 text-xs font-semibold text-[#16181d]">
                       Pro
                     </span>
                   )}
@@ -490,7 +490,7 @@ export default function Templates({ href }: { href: string }) {
             onClick={() => go(n)}
             aria-label={t.name}
             aria-current={n === i}
-            className={`h-2 rounded-full transition-all ${n === i ? "w-6 bg-[#ff4d6d]" : "w-2 bg-white/25"}`}
+            className={`h-2 rounded-full transition-all ${n === i ? "w-6 bg-pop" : "w-2 bg-white/25"}`}
           />
         ))}
         <button

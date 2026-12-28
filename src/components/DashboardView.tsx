@@ -397,7 +397,7 @@ export default function Dashboard({
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-line">
                 <div
-                  className="h-full rounded-full bg-[#FF4D6D]"
+                  className="h-full rounded-full bg-pop"
                   style={{ width: `${(used / FILE_LIMIT) * 100}%` }}
                 />
               </div>

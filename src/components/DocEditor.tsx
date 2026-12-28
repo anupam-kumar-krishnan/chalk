@@ -386,7 +386,7 @@ export default function DocEditor() {
         </div>
       )}
 
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-4 pb-24 break-words @max-xl:pb-4 [&_img]:max-w-full [&_pre]:overflow-x-auto">
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-4 pb-24 wrap-break-words @max-xl:pb-4 [&_img]:max-w-full [&_pre]:overflow-x-auto">
         <div
           ref={page}
           className="relative"

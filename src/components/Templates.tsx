@@ -213,7 +213,7 @@ export default function Templates({
         <div
           ref={track}
           onScroll={updateEdges}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none]"
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scrollbar-none"
         >
           {templates.map((t) => (
             <button

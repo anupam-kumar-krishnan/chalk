@@ -205,7 +205,7 @@ export default function TemplateView({
         className="min-h-0 flex-1 overflow-y-auto md:flex md:overflow-hidden"
       >
         <article
-          className={`doc px-2 py-4 [scrollbar-width:none] md:overflow-y-auto ${hasDiagram ? "md:shrink-0 md:basis-(--split)" : "md:flex-1"}`}
+          className={`doc px-2 py-4 scrollbar-none md:overflow-y-auto ${hasDiagram ? "md:shrink-0 md:basis-(--split)" : "md:flex-1"}`}
           dangerouslySetInnerHTML={{ __html: html }}
         />
         {hasDiagram && (

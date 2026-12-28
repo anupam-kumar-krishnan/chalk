@@ -56,7 +56,7 @@ function Doc({ split }: { split: boolean }) {
   return (
     <div
       tabIndex={0}
-      className={`h-130 w-full min-w-0 overflow-y-auto p-5 leading-6 text-[#c4c4cc] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${split ? "md:w-(--split) md:shrink-0" : ""}`}
+      className={`h-130 w-full min-w-0 overflow-y-auto p-5 leading-6 text-[#c4c4cc] scrollbar-none [&::-webkit-scrollbar]:hidden ${split ? "md:w-(--split) md:shrink-0" : ""}`}
     >
       <h3 className="text-2xl font-bold text-[#ece9e2]">URL Shortener</h3>
       <p className="mt-2">
@@ -161,7 +161,7 @@ export default function UrlBoard() {
               aria-valuemin={30}
               aria-valuemax={70}
               tabIndex={0}
-              className="relative hidden w-1 shrink-0 cursor-col-resize touch-none select-none bg-white/10 transition-colors before:absolute before:-inset-x-1 before:inset-y-0 hover:bg-[#ff4d6d] focus-visible:bg-[#ff4d6d] active:bg-[#ff4d6d] md:block"
+              className="relative hidden w-1 shrink-0 cursor-col-resize touch-none select-none bg-white/10 transition-colors before:absolute before:-inset-x-1 before:inset-y-0 hover:bg-pop focus-visible:bg-pop active:bg-pop md:block"
               onPointerDown={(e) => {
                 e.preventDefault();
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -327,7 +327,7 @@ export default function UrlBoard() {
                   <button
                     disabled
                     onClick={draw}
-                    className="rounded-xl bg-[#ff4d6d] px-4 py-2.5 font-semibold text-[#16181d]"
+                    className="rounded-xl bg-pop px-4 py-2.5 font-semibold text-[#16181d]"
                   >
                     Generate diagram
                   </button>

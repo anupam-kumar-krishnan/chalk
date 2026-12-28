@@ -194,7 +194,7 @@ function LiveBoard() {
                 <button
                   onClick={() => setDrawn(true)}
                   aria-label="Draw diagram"
-                  className="text-[#ff4d6d]"
+                  className="text-pop"
                 >
                   ✦
                 </button>
@@ -325,7 +325,7 @@ function LiveBoard() {
                   />
                   <button
                     onClick={() => setDrawn(true)}
-                    className="rounded-xl bg-[#ff4d6d] px-4 py-2.5 font-semibold text-[#16181d]"
+                    className="rounded-xl bg-pop px-4 py-2.5 font-semibold text-[#16181d]"
                   >
                     Generate diagram
                   </button>
@@ -381,7 +381,7 @@ function Views() {
             <span className="rounded-lg border border-white/25 px-3 py-2">
               API
             </span>
-            <span className="grow h-0.5 w-10 bg-[#ff4d6d]" />
+            <span className="grow h-0.5 w-10 bg-pop" />
             <span className="rounded-lg border border-white/25 px-3 py-2">
               DB
             </span>
@@ -398,7 +398,7 @@ function Draft() {
       <div className="rounded-xl bg-[#16181d] p-4 font-mono text-sm">
         <span className="type">OAuth login flow</span>
         <motion.span
-          className="text-[#ff4d6d]"
+          className="text-pop"
           animate={{ opacity: [1, 0, 1] }}
           transition={{ repeat: Infinity, duration: 1 }}
         >
@@ -410,7 +410,7 @@ function Draft() {
           <span
             key={t}
             style={{ animationDelay: `${i * 0.4}s` }}
-            className="pop rounded-lg border border-[#ff4d6d] px-3 py-1.5 text-[#ff4d6d]"
+            className="pop rounded-lg border border-pop px-3 py-1.5 text-pop"
           >
             {t}
           </span>
@@ -527,7 +527,7 @@ const visuals = [
       <motion.div
         key={d}
         whileHover={{ y: -4 }}
-        className="flex aspect-square items-center justify-center rounded-2xl bg-[#16181d] text-[#ff4d6d]"
+        className="flex aspect-square items-center justify-center rounded-2xl bg-[#16181d] text-pop"
       >
         <svg
           viewBox="0 0 24 24"
@@ -735,7 +735,7 @@ export default function Page() {
           </div>
           <Link
             href={session ? "/dashboard" : "/login"}
-            className={`rounded-full bg-[#ff4d6d] px-4 py-2 text-sm font-semibold text-[#16181d] ${isPending ? "invisible" : ""}`}
+            className={`rounded-full bg-pop px-4 py-2 text-sm font-semibold text-[#16181d] ${isPending ? "invisible" : ""}`}
           >
             {session ? "Open Dashboard" : "Log in"}
           </Link>
@@ -786,9 +786,9 @@ export default function Page() {
               return (
                 <div
                   key={p.name}
-                  className={`flex flex-col rounded-3xl border bg-[#1f2026] p-7 ${pro ? "border-[#ff4d6d]" : "border-white/10"}`}
+                  className={`flex flex-col rounded-3xl border bg-[#1f2026] p-7 ${pro ? "border-pop" : "border-white/10"}`}
                 >
-                  <span className="flex size-11 -rotate-6 items-center justify-center rounded-xl bg-[#ff4d6d] text-[#16181d]">
+                  <span className="flex size-11 -rotate-6 items-center justify-center rounded-xl bg-pop text-[#16181d]">
                     <svg
                       viewBox="0 0 24 24"
                       className="size-6"
@@ -806,7 +806,7 @@ export default function Page() {
                   <ul className="my-6 space-y-3 text-sm">
                     {p.items.map((x) => (
                       <li key={x} className="flex items-start gap-3">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#ff4d6d]/15 text-[#ff4d6d]">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-pop/15 text-pop">
                           <svg
                             viewBox="0 0 24 24"
                             className="size-3"
@@ -831,7 +831,7 @@ export default function Page() {
                   </p>
                   <Link
                     href={p.href}
-                    className={`mt-5 block rounded-full py-3 text-center font-semibold transition hover:brightness-110 ${pro ? "bg-[#ff4d6d] text-[#16181d]" : "bg-[#ece9e2] text-[#16181d]"}`}
+                    className={`mt-5 block rounded-full py-3 text-center font-semibold transition hover:brightness-110 ${pro ? "bg-pop text-[#16181d]" : "bg-[#ece9e2] text-[#16181d]"}`}
                   >
                     {p.cta}
                   </Link>
@@ -857,10 +857,8 @@ export default function Page() {
             <div className="paper">
               <h2 className={h2}>
                 Your next{" "}
-                <span className="whitespace-nowrap text-[#ff4d6d]">
-                  design doc
-                </span>
-                , drawn as you <span className="text-[#ff4d6d]">write it</span>.
+                <span className="whitespace-nowrap text-pop">design doc</span>,
+                drawn as you <span className="text-pop">write it</span>.
               </h2>
               <code>
                 <mark>Idea -&gt; Design doc -&gt; Your team</mark>
