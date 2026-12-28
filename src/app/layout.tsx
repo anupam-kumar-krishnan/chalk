@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import "./globals.css";
 import type { ReactNode } from "react";
 import Providers from "@/components/Providers";
@@ -11,9 +12,21 @@ const satoshi = localFont({
   weight: "300 900",
 });
 
-export const metadata = {
-  title: "Chalk - docs and diagrams in one place",
-  description: "Write docs, sketch diagrams, let AI draw the first draft.",
+const title = "Chalk - docs and diagrams in one place";
+const description = "Write docs, sketch diagrams, let AI draw the first draft.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://chalk-mocha.vercel.app"),
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    url: "/",
+    siteName: "Chalk",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
