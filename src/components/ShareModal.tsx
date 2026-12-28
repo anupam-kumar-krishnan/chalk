@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Icon, icons, type FileItem } from "@/components/FileRow";
+
+type LinkStatus = "" | "copied" | "disabled";
 
 export default function ShareModal({
   file,
@@ -16,6 +18,53 @@ export default function ShareModal({
   const [busy, setBusy] = useState("");
   // messages show inside the modal: page toasts sit behind an open dialog
   const [message, setMessage] = useState("");
+  const [linkStatus, setLinkStatus] = useState<LinkStatus>("");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // show a short confirmation on a link button, then restore its label
+  const flash = (status: LinkStatus) => {
+    clearTimeout(timer.current);
+    setLinkStatus(status);
+    if (status) timer.current = setTimeout(() => setLinkStatus(""), 2000);
+  };
+
+  const copyLink = async () => {
+    flash("");
+    setMessage("");
+    let link: string;
+    try {
+      const res = await fetch(`/api/files/${file.id}/share`, {
+        method: "POST",
+      });
+      if (!res.ok) throw new Error();
+      const { token } = await res.json();
+      link = `${location.origin}/view/${token}`;
+    } catch {
+      return setMessage("Couldn't create the link.");
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      flash("copied");
+    } catch {
+      setMessage(`Couldn't copy automatically. Copy this link: ${link}`);
+    }
+  };
+
+  const disableLink = async () => {
+    flash("");
+    setMessage("");
+    try {
+      const res = await fetch(`/api/files/${file.id}/share`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error();
+      flash("disabled");
+    } catch {
+      setMessage("Couldn't turn off the link.");
+    }
+  };
 
   const send = async (method: "POST" | "DELETE" | "PATCH", body: object) => {
     try {
@@ -137,7 +186,11 @@ export default function ShareModal({
         </button>
       </form>
 
-      <p role="status" className="mt-2 text-sm break-all text-mute">
+      {/* stays mounted for screen readers, takes no space while empty */}
+      <p
+        role="status"
+        className={message ? "mt-2 text-sm break-all text-mute" : ""}
+      >
         {message}
       </p>
 
@@ -148,33 +201,23 @@ export default function ShareModal({
       <div className="my-3 flex gap-4 text-sm">
         <button
           type="button"
-          onClick={async () => {
-            const res = await fetch(`/api/files/${file.id}/share`, {
-              method: "POST",
-            });
-            if (!res.ok) return setMessage("Couldn't create the link.");
-            const { token } = await res.json();
-            const link = `${location.origin}/view/${token}`;
-            await navigator.clipboard.writeText(link).catch(() => {});
-            setMessage(`Public link copied: ${link}`);
-          }}
-          className="text-pop hover:underline"
+          onClick={copyLink}
+          className="min-w-32 text-left text-pop hover:underline"
         >
-          Copy public link
+          <span aria-live="polite">
+            {linkStatus === "copied" ? "✓ Link copied" : "Copy public link"}
+          </span>
         </button>
         <button
           type="button"
-          onClick={async () => {
-            const res = await fetch(`/api/files/${file.id}/share`, {
-              method: "DELETE",
-            });
-            setMessage(
-              res.ok ? "Public link disabled" : "Couldn't turn off the link.",
-            );
-          }}
-          className="text-mute hover:underline"
+          onClick={disableLink}
+          className="min-w-32 text-left text-mute hover:underline"
         >
-          Disable public link
+          <span aria-live="polite">
+            {linkStatus === "disabled"
+              ? "✓ Link disabled"
+              : "Disable public link"}
+          </span>
         </button>
       </div>
 

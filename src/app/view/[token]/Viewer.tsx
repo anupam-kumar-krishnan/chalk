@@ -15,6 +15,7 @@ import "@/components/code-highlight.css";
 import { boxOf, ShapeView } from "@/components/Canvas";
 import { NODE_H, NODE_W, Shape } from "@/lib/types";
 import { DEFAULT_PAPER, PALETTE } from "@/lib/shapeStyle";
+import { mention } from "@/lib/mention";
 
 type Content = {
   html?: string;
@@ -121,6 +122,7 @@ export default function Viewer({
       StarterKit.configure({ codeBlock: false }),
       CodeBlock,
       Underline,
+      mention,
       Link.configure({ openOnClick: false }),
       ImageExt.configure({ allowBase64: true }),
       Table,
