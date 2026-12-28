@@ -67,7 +67,7 @@ type Handle = "nw" | "ne" | "sw" | "se" | "start" | "end";
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 // Same as bbox(), but icons and text use their stored size, so the selection box and Fit follow resizing.
-const boxOf = (s: Shape) => {
+export const boxOf = (s: Shape) => {
   if (s.kind === "icon")
     return { x: s.x, y: s.y, w: iconSize(s), h: iconSize(s) };
   if (s.kind === "text") {
@@ -77,7 +77,7 @@ const boxOf = (s: Shape) => {
   return bbox(s);
 };
 
-function ShapeView({ s }: { s: Shape }) {
+export function ShapeView({ s }: { s: Shape }) {
   const b = boxOf(s);
   const l = look(s);
   const c = {

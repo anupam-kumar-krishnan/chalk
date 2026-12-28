@@ -40,6 +40,8 @@ export default function FileSync({ children }: { children: ReactNode }) {
         if (!res.ok) throw new Error();
         const file = await res.json();
         if (cancelled) return;
+        if (file.role === "viewer")
+          return window.location.replace(`/shared/${id}`);
         const html: string = file.content?.html ?? "";
         const heading: string = file.title === "Untitled" ? "" : file.title;
         url.current = `/api/files/${id}`;

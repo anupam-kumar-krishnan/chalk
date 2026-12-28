@@ -63,3 +63,20 @@ export async function DELETE(
     where file_id = ${id} and email = ${email.toLowerCase()}`;
   return Response.json({ ok: true });
 }
+
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const user = await getUser();
+  if (!user || (await getRole(id, user)) !== "owner")
+    return fail(403, "Only the owner can change permissions.");
+  const { email, role } = await req.json();
+  if (typeof email !== "string" || (role !== "editor" && role !== "viewer"))
+    return fail(400, "Choose a valid permission.");
+  await sql`
+    update file_editors set role = ${role}
+    where file_id = ${id} and email = ${email.toLowerCase()}`;
+  return Response.json({ ok: true });
+}
