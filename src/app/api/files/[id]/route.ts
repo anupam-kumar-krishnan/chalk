@@ -1,4 +1,4 @@
-import { fail, getRole, getUser, sql } from "@/lib/files";
+import { fail, getAccess, getRole, getUser, sql } from "@/lib/files";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -9,11 +9,13 @@ async function access(ctx: Ctx) {
 }
 
 export async function GET(_: Request, ctx: Ctx) {
-  const { id, role } = await access(ctx);
+  const { id } = await ctx.params;
+  const user = await getUser();
+  const role = user ? await getAccess(id, user) : null;
   if (!role) return fail(404, "File not found.");
   const [file] = await sql`
     select id, title, content, updated_at from files where id = ${id}`;
-  return Response.json(file);
+  return Response.json({ ...file, role });
 }
 
 export async function PATCH(req: Request, ctx: Ctx) {

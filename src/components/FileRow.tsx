@@ -9,10 +9,13 @@ export type FileItem = {
   title: string;
   updated_at: string;
   isOwner: boolean;
+  isViewer: boolean;
   isPrivate: boolean;
   archived: boolean;
   folderId: string | null;
-  invitees?: { email: string; name: string | null }[] | null;
+  invitees?:
+    | { email: string; name: string | null; role?: "editor" | "viewer" }[]
+    | null;
 };
 
 export type Folder = { id: string; name: string; parentId: string | null };
@@ -271,13 +274,17 @@ export default function FileRow({
                       </>
                     ) : (
                       <>
-                        <button
-                          onClick={() => open("rename", newTitle ?? file.title)}
-                          className={`${btn} w-full`}
-                        >
-                          <Icon d={icons.rename} />
-                          Rename
-                        </button>
+                        {!file.isViewer && (
+                          <button
+                            onClick={() =>
+                              open("rename", newTitle ?? file.title)
+                            }
+                            className={`${btn} w-full`}
+                          >
+                            <Icon d={icons.rename} />
+                            Rename
+                          </button>
+                        )}
                         {file.isOwner && (
                           <>
                             <button
@@ -288,7 +295,7 @@ export default function FileRow({
                               className={`${btn} w-full`}
                             >
                               <Icon d={icons.invite} />
-                              Invite to edit
+                              Share
                             </button>
                             <button
                               onClick={() =>
