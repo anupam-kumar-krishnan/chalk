@@ -34,7 +34,16 @@ export function textLayout(s: Shape) {
     pad,
     x: s.x,
     y: s.y,
-    w: Math.max(fs * 2, longest * fs * font.width) + pad * 2,
+    w:
+      Math.max(fs * 2, longest * fs * font.width * (s.bold ? 1.08 : 1)) +
+      pad * 2,
     h: lines.length * fs * LINE + pad * 2,
   };
 }
+
+// undefined keeps your current default styling
+export const textDecor = (s: Shape) => ({
+  fontWeight: s.bold ? 700 : undefined,
+  fontStyle: s.italic ? "italic" : undefined,
+  textDecoration: s.underline ? "underline" : undefined,
+});
