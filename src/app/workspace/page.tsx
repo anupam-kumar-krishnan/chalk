@@ -11,6 +11,7 @@ import { setMode, setSplit, ViewMode } from "@/store/uiSlice";
 import FileSync from "@/components/FileSync";
 import SaveStatus from "@/components/SaveStatus";
 import Avatars from "@/components/Avatars";
+import KanbanPane from "@/components/KanbanPane";
 
 const modes: { id: ViewMode; label: string }[] = [
   { id: "doc", label: "Doc" },
@@ -171,10 +172,12 @@ export default function Workspace() {
           )}
           {showDiagram && (
             <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-              <div className="relative min-h-0 flex-1">
-                <Canvas />
-              </div>
-              <AiBar />
+              <KanbanPane>
+                <div className="relative min-h-0 flex-1">
+                  <Canvas />
+                </div>
+                <AiBar />
+              </KanbanPane>
             </section>
           )}
         </main>

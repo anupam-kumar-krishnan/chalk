@@ -7,6 +7,7 @@ import * as meetingNotes from "@/lib/meetingNotesTemplate";
 import TemplateDiagram from "@/components/TemplateDiagram";
 import * as apiDesign from "@/lib/apiDesignTemplate";
 import * as lldDesign from "@/lib/lld-template";
+import KanbanBoard, { START } from "@/components/KanbanBoard";
 
 const templates = {
   "system-design": systemDesign,
@@ -17,6 +18,13 @@ const templates = {
 };
 type Template = (typeof templates)[keyof typeof templates];
 
+const MODES = [
+  { id: "doc", label: "Docs" },
+  { id: "both", label: "Both" },
+  { id: "diagram", label: "Diagram" },
+] as const;
+type Mode = (typeof MODES)[number]["id"];
+
 // moving and zooming only change the view, never the diagram
 function Viewer({ template }: { template: Template }) {
   const BOUNDS = template.bounds;
@@ -26,7 +34,7 @@ function Viewer({ template }: { template: Template }) {
 
   const fit = useCallback(() => {
     const r = svg.current!.getBoundingClientRect();
-    if (!r) return;
+    if (!r.width || !r.height) return; // hidden or not laid out yet
     const k = Math.min(1.5, r.width / BOUNDS.w, r.height / BOUNDS.h);
     setView({
       k,
@@ -129,7 +137,11 @@ export default function TemplateView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [split, setSplit] = useState(40);
+  const [mode, setMode] = useState<Mode>("both");
   const main = useRef<HTMLElement>(null);
+  const [cards, setCards] = useState(START);
+  const showDoc = mode !== "diagram";
+  const showDiagram = mode !== "doc";
 
   // the notes keep between 20% and 80% of the width
   const clamp = (v: number) => Math.min(80, Math.max(20, v));
@@ -147,7 +159,14 @@ export default function TemplateView({
       if (!res.ok) throw new Error(data.error);
       const saved = await fetch(`/api/files/${data.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ title, content: { html, shapes } }),
+        body: JSON.stringify({
+          title,
+          content: {
+            html,
+            shapes,
+            ...(name === "meeting-notes" && { kanban: cards }),
+          },
+        }),
       });
       if (!saved.ok)
         throw new Error("The copy was created but its content didn’t save.");
@@ -162,53 +181,78 @@ export default function TemplateView({
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-1 text-sm text-mute hover:text-paper"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
+      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:grid md:grid-cols-[1fr_auto_1fr]">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard"
+            aria-label="Back to files"
+            title="Back to files"
+            className="rounded-lg p-1 text-mute hover:bg-line hover:text-paper"
           >
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-          Files
-        </Link>
-        <h1 className="font-bold">{title}</h1>
-        <span className="border border-line px-2 py-0.5 text-xs text-mute">
-          Read only
-        </span>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </Link>
+          <h1 className="font-bold">{title}</h1>
+          <span className="border border-line px-2 py-0.5 text-xs text-mute">
+            Read only
+          </span>
+        </div>
+
+        <div
+          role="group"
+          aria-label="View"
+          className="order-last mx-auto flex gap-1 rounded-lg border border-line bg-panel p-1 md:order-none"
+        >
+          {MODES.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setMode(id)}
+              aria-pressed={mode === id}
+              className={`rounded-md px-4 py-1 text-sm ${mode === id ? "bg-paper text-ink" : "text-mute hover:text-paper"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <button
           onClick={duplicate}
           disabled={busy}
-          className="ml-auto bg-pop px-4 py-2 text-sm font-medium text-ink hover:opacity-90 disabled:opacity-50"
+          className="ml-auto bg-pop px-4 py-2 text-sm font-medium text-ink hover:opacity-90 disabled:opacity-50 md:justify-self-end"
         >
           {busy ? "Duplicating…" : "Duplicate"}
         </button>
         {error && (
-          <p role="alert" className="w-full text-sm text-pop">
+          <p role="alert" className="col-span-full w-full text-sm text-pop">
             {error}
           </p>
         )}
       </header>
+
       <main
         ref={main}
         style={{ "--split": `${split}%` } as React.CSSProperties}
         className="min-h-0 flex-1 overflow-y-auto md:flex md:overflow-hidden"
       >
-        <article
-          className={`doc px-2 py-4 scrollbar-none md:overflow-y-auto ${hasDiagram ? "md:shrink-0 md:basis-(--split)" : "md:flex-1"}`}
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-        {hasDiagram && (
+        {showDoc && (
+          <article
+            className={`doc px-2 py-4 scrollbar-none md:overflow-y-auto ${mode === "both" ? "md:shrink-0 md:basis-(--split)" : "md:flex-1"}`}
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        )}
+        {mode === "both" && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -231,9 +275,19 @@ export default function TemplateView({
             }}
           />
         )}
-        {hasDiagram && (
-          <section className="relative min-h-96 min-w-0 flex-1 border-t border-line md:border-t-0">
-            <Viewer template={template} />
+        {showDiagram && (
+          <section
+            className={`relative min-w-0 flex-1 ${mode === "both" ? "min-h-96 border-t border-line md:border-t-0" : "h-full"}`}
+          >
+            {name === "meeting-notes" ? (
+              <KanbanBoard initial={cards} onChange={setCards} />
+            ) : hasDiagram ? (
+              <Viewer template={template} />
+            ) : (
+              <p className="p-6 text-center text-mute">
+                This template has no diagram.
+              </p>
+            )}
           </section>
         )}
       </main>
