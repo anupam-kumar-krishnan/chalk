@@ -13,6 +13,7 @@ export type FileItem = {
   isPrivate: boolean;
   archived: boolean;
   folderId: string | null;
+  ownerName?: string | null;
   invitees?:
     | { email: string; name: string | null; role?: "editor" | "viewer" }[]
     | null;
@@ -76,7 +77,6 @@ export default function FileRow({
   const [menu, setMenu] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [share, setShare] = useState(false);
-
   const url = `/api/files/${file.id}`;
   const space = folders.find((f) => f.id === file.folderId);
 
@@ -212,7 +212,7 @@ export default function FileRow({
             <span className="self-start pt-1.5 text-mute md:self-auto md:pt-0">
               <Icon d={file.isPrivate ? icons.lock : icons.file} />
             </span>
-            {/* mobile: name, folder, then date on the right. md and up: one row */}
+            {/* mobile: name, folder, then owner and date on the right. md and up: one row */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1 md:flex-row md:items-center md:gap-3">
               <div className="flex w-full min-w-0 flex-col items-start gap-1 md:w-auto md:flex-1 md:flex-row md:items-center md:gap-2">
                 <Link
@@ -221,6 +221,12 @@ export default function FileRow({
                 >
                   {newTitle ?? file.title}
                 </Link>
+                {/* only on files someone else owns */}
+                {!file.isOwner && (
+                  <span className="shrink-0 rounded-md border border-pop/50 px-2 py-0.5 text-xs text-pop">
+                    Shared · {file.isViewer ? "Can view" : "Can edit"}
+                  </span>
+                )}
                 {space && (
                   <span className="flex max-w-full shrink-0 items-center gap-1 rounded-md bg-panel px-2 py-0.5 text-xs text-mute">
                     <Icon d={icons.folder} />
@@ -228,20 +234,29 @@ export default function FileRow({
                   </span>
                 )}
               </div>
-              <time
-                dateTime={file.updated_at}
-                className="flex items-center gap-1.5 text-sm text-mute max-md:-mr-13 max-md:self-end"
-              >
-                <Icon d={icons.clock} />
-                Edited{" "}
-                {new Date(file.updated_at).toLocaleString(undefined, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}
-              </time>
+              {/* mobile: owner sits above the date, both right aligned */}
+              <div className="flex flex-col items-end gap-1 max-md:-mr-13 max-md:self-end md:flex-row md:items-center md:gap-3">
+                {!file.isOwner && file.ownerName && (
+                  <span className="max-w-56 truncate rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-mute">
+                    Shared by {file.ownerName}
+                  </span>
+                )}
+                <time
+                  dateTime={file.updated_at}
+                  className="flex items-center gap-1.5 text-sm text-mute"
+                >
+                  <Icon d={icons.clock} />
+                  Edited{" "}
+                  {new Date(file.updated_at).toLocaleString(undefined, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </time>
+              </div>
             </div>
             <div
-              className="relative self-start md:self-auto"
+              // shared files get no menu; invisible keeps the dates lined up
+              className={`relative self-start md:self-auto ${file.isOwner ? "" : "invisible"}`}
               onKeyDown={(e) => e.key === "Escape" && closeMenu()}
             >
               <button

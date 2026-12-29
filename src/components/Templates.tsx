@@ -111,6 +111,13 @@ export default function Templates({
   toast: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState("");
+
+  useEffect(() => {
+    const reset = () => setOpening("");
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const track = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ left: false, right: false });
@@ -141,6 +148,7 @@ export default function Templates({
   const use = async (name: string) => {
     // opens the read-only page; a file is only made when you duplicate it
     if (name in routes) {
+      setOpening(name);
       window.location.href = routes[name];
       return;
     }
@@ -220,7 +228,7 @@ export default function Templates({
               key={t.name}
               onClick={() => use(t.name)}
               disabled={!(t.name in routes) && (disabled || busy)}
-              className="w-72 shrink-0 snap-start overflow-hidden lg:w-[calc((100%-1rem)/2)] xl:w-[calc((100%-3rem)/4)] rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
+              className="relative w-72 shrink-0 snap-start overflow-hidden lg:w-[calc((100%-1rem)/2)] xl:w-[calc((100%-3rem)/4)] rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
             >
               <svg
                 viewBox="0 0 320 190"
@@ -241,6 +249,17 @@ export default function Templates({
                 </span>
                 <span className="block text-sm text-mute">{t.about}</span>
               </span>
+
+              {/* spinner over the card that was clicked */}
+              {opening === t.name && (
+                <span
+                  role="status"
+                  className="absolute inset-0 grid place-items-center bg-black/50"
+                >
+                  <span className="size-6 animate-spin rounded-full border-2 border-pop border-t-transparent" />
+                  <span className="sr-only">Opening {t.name}…</span>
+                </span>
+              )}
             </button>
           ))}
         </div>

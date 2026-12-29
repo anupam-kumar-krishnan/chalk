@@ -10,12 +10,17 @@ export async function GET() {
     select id, title, updated_at, is_private as "isPrivate",
       folder_id as "folderId",
       owner_id = ${user.id} as "isOwner",
+      -- new: the owner's name, only for files shared with you
+      case when owner_id <> ${user.id} then
+        (select coalesce(nullif(o.name, ''), o.email)
+         from "user" o where o.id = files.owner_id)
+      end as "ownerName",
       owner_id <> ${user.id} and exists (
-  select 1 from file_editors
-  where file_id = files.id and email = ${email} and role = 'viewer'
-) as "isViewer",
+        select 1 from file_editors
+        where file_id = files.id and email = ${email} and role = 'viewer'
+      ) as "isViewer",
       owner_id = ${user.id} and archived as archived,
-           case when owner_id = ${user.id} then
+      case when owner_id = ${user.id} then
         (select json_agg(json_build_object('email', e.email, 'name', u.name, 'role', e.role)
                          order by e.email)
          from file_editors e

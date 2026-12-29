@@ -10,6 +10,7 @@ import { RootState } from "@/store";
 import { setMode, setSplit, ViewMode } from "@/store/uiSlice";
 import FileSync from "@/components/FileSync";
 import SaveStatus from "@/components/SaveStatus";
+import Avatars from "@/components/Avatars";
 
 const modes: { id: ViewMode; label: string }[] = [
   { id: "doc", label: "Doc" },
@@ -131,6 +132,9 @@ export default function Workspace() {
         </div>
       </header>
       <FileSync>
+        <div className="fixed top-3.5 right-36 z-50 max-md:hidden">
+          <Avatars />
+        </div>
         <main
           ref={wrap}
           style={{ "--split": `${split}%` } as React.CSSProperties}
