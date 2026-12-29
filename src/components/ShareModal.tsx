@@ -1,8 +1,17 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
+import toast, { Toaster } from "react-hot-toast";
 import { Icon, icons, type FileItem } from "@/components/FileRow";
 
-type LinkStatus = "" | "copied" | "disabled";
+// the modal has its own toaster: page toasts sit behind an open dialog
+const TOASTER = "share";
+
+const spinner = (
+  <span
+    aria-hidden
+    className="mr-1.5 inline-block size-3 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px]"
+  />
+);
 
 export default function ShareModal({
   file,
@@ -16,108 +25,110 @@ export default function ShareModal({
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("editor");
   const [busy, setBusy] = useState("");
-  // messages show inside the modal: page toasts sit behind an open dialog
+  // only for text the user may need to copy, so it must not disappear
   const [message, setMessage] = useState("");
-  const [linkStatus, setLinkStatus] = useState<LinkStatus>("");
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  // show a short confirmation on a link button, then restore its label
-  const flash = (status: LinkStatus) => {
-    clearTimeout(timer.current);
-    setLinkStatus(status);
-    if (status) timer.current = setTimeout(() => setLinkStatus(""), 2000);
-  };
-
-  const copyLink = async () => {
-    flash("");
+  // loading toast -> success or error, in the same toast
+  const run = async (
+    key: string,
+    loading: string,
+    action: (done: (text: string) => void) => Promise<void>,
+  ) => {
+    setBusy(key);
     setMessage("");
-    let link: string;
+    const id = toast.loading(loading, { toasterId: TOASTER });
     try {
-      const res = await fetch(`/api/files/${file.id}/share`, {
-        method: "POST",
-      });
-      if (!res.ok) throw new Error();
-      const { token } = await res.json();
-      link = `${location.origin}/view/${token}`;
-    } catch {
-      return setMessage("Couldn't create the link.");
-    }
-    try {
-      await navigator.clipboard.writeText(link);
-      flash("copied");
-    } catch {
-      setMessage(`Couldn't copy automatically. Copy this link: ${link}`);
+      await action((text) => toast.success(text, { id, toasterId: TOASTER }));
+    } catch (error) {
+      const text =
+        error instanceof TypeError
+          ? "Couldn't reach the server. Try again."
+          : (error as Error).message;
+      toast.error(text, { id, toasterId: TOASTER, duration: 5000 });
+    } finally {
+      setBusy("");
     }
   };
 
-  const disableLink = async () => {
-    flash("");
-    setMessage("");
-    try {
-      const res = await fetch(`/api/files/${file.id}/share`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error();
-      flash("disabled");
-    } catch {
-      setMessage("Couldn't turn off the link.");
-    }
-  };
-
-  const send = async (method: "POST" | "DELETE" | "PATCH", body: object) => {
-    try {
-      const res = await fetch(`/api/files/${file.id}/invite`, {
-        method,
-        body: JSON.stringify(body),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) return data;
-      setMessage(data.error ?? `Something went wrong (error ${res.status}).`);
-    } catch {
-      setMessage("Couldn't reach the server. Try again.");
-    }
-    return null;
-  };
-
-  const invite = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const input = email.trim();
-    setBusy("invite");
-    setMessage("");
-    const result = await send("POST", { email: input, role });
-    if (result) {
-      setEmail("");
-      setMessage(
-        result.sent
-          ? "✓ Invite sent"
-          : `Added, but the email didn't send. Share this link: ${result.link}`,
+  const request = async (path: string, init: RequestInit) => {
+    const res = await fetch(`/api/files/${file.id}/${path}`, init);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        data.error ?? `Something went wrong (error ${res.status}).`,
       );
-      await onChange();
     }
-    setBusy("");
+    return data;
   };
 
-  const revoke = async (target: string) => {
-    setBusy(target);
-    setMessage("");
-    if (await send("DELETE", { email: target })) {
-      setMessage("✓ Access revoked");
+  // the change already succeeded, so a failed refresh gets its own message
+  const refresh = async () => {
+    try {
       await onChange();
+    } catch {
+      toast.error("Saved, but the list didn't refresh. Reload the page.", {
+        toasterId: TOASTER,
+      });
     }
-    setBusy("");
   };
 
-  const changeRole = async (target: string, next: string) => {
-    setBusy(target);
-    setMessage("");
-    if (await send("PATCH", { email: target, role: next })) {
-      setMessage("✓ Permission updated");
-      await onChange();
-    }
-    setBusy("");
+  const copyLink = () =>
+    run("copy", "Creating link…", async (done) => {
+      const { token } = await request("share", { method: "POST" });
+      if (!token) throw new Error("Couldn't create the link.");
+      const link = `${location.origin}/view/${token}`;
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch {
+        setMessage(`Copy this link: ${link}`);
+        throw new Error("Couldn't copy automatically.");
+      }
+      done("Link copied");
+    });
+
+  const disableLink = () =>
+    run("disable", "Turning off link…", async (done) => {
+      await request("share", { method: "DELETE" });
+      done("Public link disabled");
+    });
+
+  const invite = (e: React.FormEvent) => {
+    e.preventDefault();
+    run("invite", "Sending invite…", async (done) => {
+      const result = await request("invite", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim(), role }),
+      });
+      setEmail("");
+      if (result.sent) {
+        done("Invite sent");
+      } else {
+        setMessage(`The email didn't send. Share this link: ${result.link}`);
+        done("Access added");
+      }
+      await refresh();
+    });
   };
+
+  const revoke = (target: string) =>
+    run(`revoke:${target}`, "Revoking access…", async (done) => {
+      await request("invite", {
+        method: "DELETE",
+        body: JSON.stringify({ email: target }),
+      });
+      done("Access revoked");
+      await refresh();
+    });
+
+  const changeRole = (target: string, next: string) =>
+    run(`role:${target}`, "Updating permission…", async (done) => {
+      await request("invite", {
+        method: "PATCH",
+        body: JSON.stringify({ email: target, role: next }),
+      });
+      done("Permission updated");
+      await refresh();
+    });
 
   return (
     <dialog
@@ -128,6 +139,8 @@ export default function ShareModal({
       aria-label={`Share ${file.title}`}
       className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-panel p-5 text-paper shadow-2xl backdrop:bg-black/60"
     >
+      <Toaster toasterId={TOASTER} position="top-center" />
+
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 truncate text-lg font-bold">
           Share “{file.title}”
@@ -182,6 +195,7 @@ export default function ShareModal({
           disabled={!!busy}
           className="rounded-lg bg-pop px-4 py-2 text-sm font-bold text-ink hover:opacity-90 disabled:opacity-50"
         >
+          {busy === "invite" && spinner}
           {busy === "invite" ? "Sending…" : "Send invite"}
         </button>
       </form>
@@ -201,23 +215,21 @@ export default function ShareModal({
       <div className="my-3 flex gap-4 text-sm">
         <button
           type="button"
+          disabled={!!busy}
           onClick={copyLink}
-          className="min-w-32 text-left text-pop hover:underline"
+          className="min-w-32 text-left text-pop hover:underline disabled:opacity-50"
         >
-          <span aria-live="polite">
-            {linkStatus === "copied" ? "✓ Link copied" : "Copy public link"}
-          </span>
+          {busy === "copy" && spinner}
+          Copy public link
         </button>
         <button
           type="button"
+          disabled={!!busy}
           onClick={disableLink}
-          className="min-w-32 text-left text-mute hover:underline"
+          className="min-w-32 text-left text-mute hover:underline disabled:opacity-50"
         >
-          <span aria-live="polite">
-            {linkStatus === "disabled"
-              ? "✓ Link disabled"
-              : "Disable public link"}
-          </span>
+          {busy === "disable" && spinner}
+          Disable public link
         </button>
       </div>
 
@@ -243,12 +255,13 @@ export default function ShareModal({
                 {person.email}
               </span>
             </span>
+            {busy === `role:${person.email}` && spinner}
             <select
               value={person.role ?? "editor"}
               disabled={!!busy}
               onChange={(e) => changeRole(person.email, e.target.value)}
               aria-label={`Permission for ${person.email}`}
-              className="rounded-lg border border-line bg-panel px-2 py-1 text-xs"
+              className="rounded-lg border border-line bg-panel px-2 py-1 text-xs disabled:opacity-50"
             >
               <option value="editor">Can edit</option>
               <option value="viewer">Can view</option>
@@ -259,7 +272,8 @@ export default function ShareModal({
               onClick={() => revoke(person.email)}
               className="rounded-lg border border-pop/50 px-3 py-1 text-xs text-pop hover:bg-pop hover:text-ink disabled:opacity-50"
             >
-              {busy === person.email ? "Revoking…" : "Revoke"}
+              {busy === `revoke:${person.email}` && spinner}
+              {busy === `revoke:${person.email}` ? "Revoking…" : "Revoke"}
             </button>
           </li>
         ))}

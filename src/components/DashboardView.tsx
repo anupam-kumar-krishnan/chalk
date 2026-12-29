@@ -14,6 +14,7 @@ import Templates from "@/components/Templates";
 import UpgradeModal from "@/components/UpgradeModal";
 import hotToast from "react-hot-toast";
 import NotificationBell from "@/components/NotificationBell";
+import FileListSkeleton from "@/components/FileListSkeleton";
 
 const authClient = createAuthClient();
 const FILE_LIMIT = 3;
@@ -503,10 +504,20 @@ export default function Dashboard({
             <div className="px-4 pt-2 pb-6 md:px-8">
               {error && (
                 <p role="alert" className="mb-3 text-sm text-pop">
-                  {error}
+                  {error}{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      load();
+                    }}
+                    className="underline"
+                  >
+                    Retry
+                  </button>
                 </p>
               )}
-              {!files && !error && <p className="text-mute">Loading files…</p>}
+              {!files && !error && <FileListSkeleton />}
               {files && !visible.length && (
                 <p className="py-3 text-mute">
                   {query
