@@ -18,6 +18,7 @@ import FileListSkeleton from "@/components/FileListSkeleton";
 
 const authClient = createAuthClient();
 const FILE_LIMIT = 3;
+const PANEL_ICON = "M4 5h16v14H4zM9 5v14";
 
 const VIEWS = [
   { id: "all", label: "All files", icon: icons.file },
@@ -109,9 +110,10 @@ export default function Dashboard({
   const [toast, setToast] = useState("");
   const [upgrade, setUpgrade] = useState(false);
   const [sidebar, setSidebar] = useState(false); // phones only
+  const [collapsed, setCollapsed] = useState(false); // desktop only, open on every load
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
   const name = user?.name || user?.email || "";
 
@@ -239,7 +241,7 @@ export default function Dashboard({
           title,
         });
         if (!ok) {
-          hotToast.dismiss("File");
+          hotToast.dismiss("doc");
           setTitle(file.title); // undo if the save failed
         }
       },
@@ -330,7 +332,7 @@ export default function Dashboard({
       <aside
         id="sidebar"
         aria-label="Sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-4 transition-all duration-300 md:visible md:static md:translate-x-0 md:bg-panel/40 ${sidebar ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-4 transition-all duration-300 md:static md:translate-x-0 md:bg-panel/40 ${sidebar ? "visible translate-x-0" : "invisible -translate-x-full"} ${collapsed ? "md:invisible md:-ml-64" : "md:visible"}`}
       >
         <div className="flex items-center justify-between">
           <Link
@@ -340,7 +342,18 @@ export default function Dashboard({
             <ChalkMark />
             Chalk
           </Link>
-          <NotificationBell />
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="hidden rounded-lg p-2 text-mute hover:bg-line hover:text-paper md:block"
+            >
+              <Icon d={PANEL_ICON} />
+            </button>
+            <NotificationBell />
+          </div>
           <button
             type="button"
             onClick={() => setSidebar(false)}
@@ -395,7 +408,11 @@ export default function Dashboard({
               <div className="mb-2 flex justify-between text-sm">
                 <span className="text-paper">Files used</span>
                 <span className="text-mute">
-                  {used} of {FILE_LIMIT}
+                  {files ? (
+                    `${used} of ${FILE_LIMIT}`
+                  ) : (
+                    <span className="inline-block h-3 w-10 animate-pulse rounded bg-line" />
+                  )}
                 </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-line">
@@ -429,28 +446,43 @@ export default function Dashboard({
 
             {/* profile */}
             <div className="flex items-center gap-3 border-t border-line pt-3">
-              {user?.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.image}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="h-9 w-9 shrink-0 rounded-full object-cover"
-                />
+              {isPending ? (
+                <>
+                  <span className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-line" />
+                  <div className="flex h-9 flex-1 flex-col justify-center gap-2">
+                    <span className="h-3 w-24 animate-pulse rounded bg-line" />
+                    <span className="h-2.5 w-32 animate-pulse rounded bg-line" />
+                  </div>
+                </>
               ) : (
-                <span
-                  aria-hidden
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pop text-sm font-bold text-ink"
-                >
-                  {name.charAt(0).toUpperCase()}
-                </span>
+                <>
+                  {user?.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.image}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="h-9 w-9 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pop text-sm font-bold text-ink"
+                    >
+                      {name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <Link
+                    href="/profile"
+                    className="min-w-0 flex-1 hover:underline"
+                  >
+                    <p className="truncate text-sm font-medium text-paper">
+                      {name}
+                    </p>
+                    <p className="truncate text-xs text-mute">{user?.email}</p>
+                  </Link>
+                </>
               )}
-              <Link href="/profile" className="min-w-0 flex-1 hover:underline">
-                <p className="truncate text-sm font-medium text-paper">
-                  {name}
-                </p>
-                <p className="truncate text-xs text-mute">{user?.email}</p>
-              </Link>
               <button
                 type="button"
                 aria-label="Sign out"
@@ -467,6 +499,21 @@ export default function Dashboard({
           </div>
         </div>
       </aside>
+
+      {/* slim strip to bring the sidebar back */}
+      {collapsed && (
+        <div className="hidden shrink-0 border-r border-line p-2 md:block">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="rounded-lg p-2 text-mute hover:bg-line hover:text-paper"
+          >
+            <Icon d={PANEL_ICON} />
+          </button>
+        </div>
+      )}
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         {children ?? (
