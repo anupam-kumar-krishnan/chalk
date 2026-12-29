@@ -43,6 +43,16 @@ export async function PATCH(req: Request, ctx: Ctx) {
     return Response.json({ ok: true });
   }
 
+  // Kanban cards are saved on their own, leaving the rest of the content alone
+  if (Array.isArray(body.kanban)) {
+    await sql`
+      update files set
+        content = jsonb_set(coalesce(content, '{}'::jsonb), '{kanban}', ${JSON.stringify(body.kanban)}::jsonb),
+        updated_at = now()
+      where id = ${id}`;
+    return Response.json({ ok: true });
+  }
+
   // rename and/or save content
   const title =
     typeof body.title === "string"
@@ -51,10 +61,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const content =
     body.content === undefined ? null : JSON.stringify(body.content);
   if (title === null && content === null) return fail(400, "Nothing to save.");
+  // a doc or canvas save doesn't include the cards, so carry the stored ones over
   await sql`
     update files set
       title = coalesce(${title}, title),
-      content = coalesce(${content}::jsonb, content),
+      content = case when ${content}::jsonb is null then content
+        else jsonb_strip_nulls(jsonb_build_object('kanban', content->'kanban'))
+          || ${content}::jsonb end,
       updated_at = now()
     where id = ${id}`;
   return Response.json({ ok: true });
