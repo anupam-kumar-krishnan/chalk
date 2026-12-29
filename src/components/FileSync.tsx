@@ -5,6 +5,7 @@ import { RootState } from "@/store";
 import { setDoc, setTitle } from "@/store/docSlice";
 import { loadCanvas } from "@/store/canvasSlice";
 import Room, { SavedFile } from "./Room";
+import { setSaveRetry, setSaveStatus } from "./SaveStatus";
 import type { Collab } from "@/lib/collab";
 
 // plain text of the note, one line per block
@@ -24,11 +25,13 @@ export default function FileSync({ children }: { children: ReactNode }) {
   );
   const [connected, setConnected] = useState(false);
   const collab = useRef<Collab | null>(null);
-  const [saveFailed, setSaveFailed] = useState(false);
   const url = useRef("");
   const last = useRef(""); // what was last loaded or queued
   const pending = useRef<string | null>(null);
   const queue = useRef(Promise.resolve());
+  const version = useRef(0); // counts changes, to spot outdated responses
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const failed = useRef(false); // the latest save didn't reach the database
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("id");
@@ -71,24 +74,33 @@ export default function FileSync({ children }: { children: ReactNode }) {
 
   // saves run one after another, so an older one can't overwrite a newer one
   const flush = useCallback(() => {
+    clearTimeout(timer.current);
     const body = pending.current;
     if (body === null) return;
     pending.current = null;
+    const sent = version.current;
+    setSaveStatus("saving");
     queue.current = queue.current.then(async () => {
+      let ok = false;
       try {
         const res = await fetch(url.current, {
           method: "PATCH",
           body,
           keepalive: body.length < 60000, // lets it finish if you leave the page
         });
-        setSaveFailed(!res.ok);
+        ok = res.ok;
         // lets the next person tell a dashboard rename from an unsaved title
         const { title } = JSON.parse(body);
-        if (res.ok && title)
+        if (ok && title)
           collab.current?.ydoc.getMap("meta").set("savedTitle", title);
       } catch {
-        setSaveFailed(true);
+        // offline or server unreachable: ok stays false
       }
+      // a newer change is on its way, and its result is the one that counts
+      if (sent !== version.current) return;
+      failed.current = !ok;
+      if (!ok) pending.current = body; // keep it for Retry
+      setSaveStatus(ok ? "saved" : "error");
     });
   }, []);
 
@@ -101,15 +113,29 @@ export default function FileSync({ children }: { children: ReactNode }) {
     });
     if (body === last.current) return;
     last.current = pending.current = body;
-    const timer = setTimeout(flush, 800);
-    return () => clearTimeout(timer);
+    version.current++;
+    setSaveStatus("saving");
+    // cleared here, not in a cleanup, so an unchanged re-run can't cancel a save
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 800);
   }, [state, connected, title, content, shapes, nodes, edges, flush]);
 
   useEffect(() => {
+    setSaveRetry(flush);
+    // warn before leaving if the last save failed
+    const warn = (e: BeforeUnloadEvent) => {
+      if (failed.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
     window.addEventListener("pagehide", flush);
+    window.addEventListener("online", flush); // retry when the network returns
     return () => {
+      window.removeEventListener("beforeunload", warn);
       window.removeEventListener("pagehide", flush);
+      window.removeEventListener("online", flush);
       flush();
+      version.current++; // ignore replies that arrive after leaving
+      setSaveStatus("idle");
     };
   }, [flush]);
 
@@ -122,27 +148,18 @@ export default function FileSync({ children }: { children: ReactNode }) {
       </p>
     );
 
-  return (
-    <>
-      {saveFailed && (
-        <p role="alert" className="px-4 py-2 text-sm text-pop">
-          Your latest changes weren’t saved. Edit again to retry.
-        </p>
-      )}
-      {shared ? (
-        <Room
-          fileId={shared.id}
-          file={shared.file}
-          onReady={(c) => {
-            collab.current = c;
-            setConnected(true);
-          }}
-        >
-          {children}
-        </Room>
-      ) : (
-        children
-      )}
-    </>
+  return shared ? (
+    <Room
+      fileId={shared.id}
+      file={shared.file}
+      onReady={(c) => {
+        collab.current = c;
+        setConnected(true);
+      }}
+    >
+      {children}
+    </Room>
+  ) : (
+    children
   );
 }

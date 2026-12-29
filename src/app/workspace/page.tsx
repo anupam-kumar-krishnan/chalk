@@ -9,6 +9,7 @@ import AiBar from "@/components/AiBar";
 import { RootState } from "@/store";
 import { setMode, setSplit, ViewMode } from "@/store/uiSlice";
 import FileSync from "@/components/FileSync";
+import SaveStatus from "@/components/SaveStatus";
 
 const modes: { id: ViewMode; label: string }[] = [
   { id: "doc", label: "Doc" },
@@ -28,6 +29,7 @@ const subscribe = (onChange: () => void) => {
 export default function Workspace() {
   const { mode, split } = useSelector((s: RootState) => s.ui);
   const dispatch = useDispatch();
+  const aiStatus = useSelector((s: RootState) => s.canvas.status);
   const wrap = useRef<HTMLDivElement>(null);
   const compact = useSyncExternalStore(
     subscribe,
@@ -100,6 +102,7 @@ export default function Workspace() {
             </svg>
             <span className="hidden sm:inline">Chalk</span>
           </Link>
+          <SaveStatus />
         </div>
 
         <div
@@ -171,6 +174,7 @@ export default function Workspace() {
             </section>
           )}
         </main>
+        {view === "doc" && aiStatus !== "idle" && <AiBar />}
       </FileSync>
     </div>
   );
