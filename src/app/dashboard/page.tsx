@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import DashboardView from "@/components/DashboardView";
@@ -18,9 +18,12 @@ export default async function Page({
     redirect(error ? `/login?error=${encodeURIComponent(error)}` : "/login");
   }
 
+  const collapsed =
+    (await cookies()).get("sidebar-collapsed")?.value === "true";
+
   return (
     <>
-      <DashboardView />
+      <DashboardView defaultCollapsed={collapsed} />
       <Suspense fallback={null}>
         <VerifiedToast />
       </Suspense>

@@ -9,6 +9,9 @@ export type RawDiagram = {
     icon?: string;
     fields?: string[];
     methods?: string[];
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
   }[];
   edges: (DEdge & { label?: string })[];
 };
@@ -43,4 +46,7 @@ export type Shape = {
   code?: boolean;
   flipX?: boolean;
   flipY?: boolean;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
 };

@@ -28,7 +28,7 @@ import { IconGlyph, ICONS as ICON_DEFS, resolveIconId } from "@/lib/icons";
 import Toolbar, { TOOLS } from "./Toolbar";
 import ShapeBar from "./ShapeBar";
 import TextToolbar from "./TextToolbar";
-import { LINE, textLayout } from "@/lib/textStyle";
+import { LINE, textDecor, textLayout } from "@/lib/textStyle";
 import {
   DEFAULT_PAPER,
   INK,
@@ -188,7 +188,11 @@ export function ShapeView({ s }: { s: Shape }) {
               opacity={l.opacity}
               fontSize={t.fs}
               textAnchor={anchor}
-              style={{ fontFamily: t.font.family, whiteSpace: "pre" }}
+              style={{
+                fontFamily: t.font.family,
+                whiteSpace: "pre",
+                ...textDecor(s),
+              }}
             >
               {t.lines.map((line, i) => (
                 <tspan key={i} x={x} y={t.y + t.pad + t.fs * (1.06 + i * LINE)}>
@@ -1450,6 +1454,7 @@ export default function Canvas() {
                       lineHeight: LINE,
                       textAlign: align,
                       fontFamily: isText ? t.font.family : undefined,
+                      ...(isText && textDecor(editShape)),
                       color: isText
                         ? (editShape.color ?? "var(--color-paper)")
                         : "var(--color-paper)",

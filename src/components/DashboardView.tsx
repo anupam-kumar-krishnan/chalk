@@ -99,8 +99,10 @@ function FolderDialog({
 // pass children to show another page beside the sidebar
 export default function Dashboard({
   children,
+  defaultCollapsed = false,
 }: {
   children?: React.ReactNode;
+  defaultCollapsed?: boolean;
 }) {
   const [files, setFiles] = useState<FileItem[] | null>(null);
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -110,12 +112,17 @@ export default function Dashboard({
   const [toast, setToast] = useState("");
   const [upgrade, setUpgrade] = useState(false);
   const [sidebar, setSidebar] = useState(false); // phones only
-  const [collapsed, setCollapsed] = useState(false); // desktop only, open on every load
+  const [collapsed, setCollapsed] = useState(defaultCollapsed); // desktop only, open on every load
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
   const name = user?.name || user?.email || "";
+
+  const collapseSidebar = (value: boolean) => {
+    setCollapsed(value);
+    document.cookie = `sidebar-collapsed=${value}; path=/; max-age=31536000; samesite=lax`;
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -345,7 +352,7 @@ export default function Dashboard({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setCollapsed(true)}
+              onClick={() => collapseSidebar(true)}
               aria-label="Collapse sidebar"
               title="Collapse sidebar"
               className="hidden rounded-lg p-2 text-mute hover:bg-line hover:text-paper md:block"
@@ -505,7 +512,7 @@ export default function Dashboard({
         <div className="hidden shrink-0 border-r border-line p-2 md:block">
           <button
             type="button"
-            onClick={() => setCollapsed(false)}
+            onClick={() => collapseSidebar(false)}
             aria-label="Expand sidebar"
             title="Expand sidebar"
             className="rounded-lg p-2 text-mute hover:bg-line hover:text-paper"

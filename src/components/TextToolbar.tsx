@@ -14,6 +14,12 @@ const ALIGNS = [
   { id: "right", d: "M4 6h16M10 12h10M7 18h13" },
 ] as const;
 
+const STYLES = [
+  { key: "bold", label: "B", hotkey: "b", cls: "font-bold" },
+  { key: "italic", label: "I", hotkey: "i", cls: "italic" },
+  { key: "underline", label: "U", hotkey: "u", cls: "underline" },
+] as const;
+
 /** The bottom toolbar shown while a text is selected or being typed. */
 export default function TextBar({ shape }: { shape: Shape }) {
   const dispatch = useDispatch();
@@ -35,6 +41,21 @@ export default function TextBar({ shape }: { shape: Shape }) {
     document.addEventListener("pointerdown", close, true);
     return () => document.removeEventListener("pointerdown", close, true);
   }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      const s = STYLES.find((x) => x.hotkey === e.key.toLowerCase());
+      const t = e.target as HTMLElement;
+      // leave the doc editor and link input alone
+      if (!s || t.isContentEditable || t.tagName === "INPUT") return;
+      e.preventDefault();
+      e.stopPropagation();
+      patch({ [s.key]: !shape[s.key] });
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
 
   const btn =
     "flex h-8 min-w-8 items-center justify-center gap-1 rounded-md px-2 text-sm text-paper hover:bg-line";
@@ -161,41 +182,59 @@ export default function TextBar({ shape }: { shape: Shape }) {
           T ▾
         </button>
         {pop === "font" && (
-          <div className={`${box} right-0 w-36`}>
-            {(Object.keys(FONTS) as FontKey[]).map((f) => (
-              <button
-                key={f}
-                disabled={shape.code} // code is always monospace
-                onClick={() => patch({ font: f })}
-                style={{ fontFamily: FONTS[f].family }}
-                className={`${btn} w-full justify-start! disabled:opacity-40 ${(shape.font ?? "clean") === f ? "bg-line" : ""}`}
-              >
-                {FONTS[f].name}
-              </button>
-            ))}
-            <div className="mt-1 flex justify-between border-t border-line pt-1">
-              {ALIGNS.map((a) => (
+          <div className="absolute right-0 bottom-full mb-2 flex w-36 flex-col gap-2">
+            {/* separate B I U rectangle */}
+            <div className="flex justify-between rounded-xl border border-line bg-panel p-2 shadow-lg">
+              {STYLES.map((s) => (
                 <button
-                  key={a.id}
-                  aria-label={`Align ${a.id}`}
-                  aria-pressed={align === a.id}
-                  onClick={() => patch({ align: a.id })}
-                  className={`${btn} ${align === a.id ? "bg-line" : ""}`}
+                  key={s.key}
+                  aria-label={s.key}
+                  aria-pressed={!!shape[s.key]}
+                  onClick={() => patch({ [s.key]: !shape[s.key] })}
+                  className={`${btn} ${s.cls} ${shape[s.key] ? "bg-line" : ""}`}
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    aria-hidden
-                  >
-                    <path d={a.d} />
-                  </svg>
+                  {s.label}
                 </button>
               ))}
+            </div>
+
+            {/* font and alignment */}
+            <div className="rounded-xl border border-line bg-panel p-2 shadow-lg">
+              {(Object.keys(FONTS) as FontKey[]).map((f) => (
+                <button
+                  key={f}
+                  disabled={shape.code}
+                  onClick={() => patch({ font: f })}
+                  style={{ fontFamily: FONTS[f].family }}
+                  className={`${btn} w-full justify-start! disabled:opacity-40 ${(shape.font ?? "clean") === f ? "bg-line" : ""}`}
+                >
+                  {FONTS[f].name}
+                </button>
+              ))}
+              <div className="mt-1 flex justify-between border-t border-line pt-1">
+                {ALIGNS.map((a) => (
+                  <button
+                    key={a.id}
+                    aria-label={`Align ${a.id}`}
+                    aria-pressed={align === a.id}
+                    onClick={() => patch({ align: a.id })}
+                    className={`${btn} ${align === a.id ? "bg-line" : ""}`}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      aria-hidden
+                    >
+                      <path d={a.d} />
+                    </svg>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
