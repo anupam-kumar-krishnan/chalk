@@ -12,6 +12,7 @@ import FileSync from "@/components/FileSync";
 import SaveStatus from "@/components/SaveStatus";
 import Avatars from "@/components/Avatars";
 import KanbanPane from "@/components/KanbanPane";
+import Pricing from "@/app/landing/Pricing";
 
 const modes: { id: ViewMode; label: string }[] = [
   { id: "doc", label: "Doc" },

@@ -220,8 +220,19 @@ export default function Dashboard({
       action: "Delete",
       message: "Its subfolders are deleted too. Your files are kept.",
       onSubmit: async () => {
+        const id = "folder";
+        hotToast.success("Folder deleted", {
+          id,
+          position: "bottom-right",
+          style: {
+            background: "var(--color-ink)",
+            color: "var(--color-paper)",
+            border: "1px solid var(--color-line)",
+          },
+        });
         if (await saveFolder(`/api/folders/${folder.id}`, "DELETE"))
           setView("all");
+        else hotToast.dismiss(id); // failed: only the error message stays
       },
     });
 

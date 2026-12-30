@@ -6,12 +6,26 @@ import { Icon, icons, type FileItem } from "@/components/FileRow";
 // the modal has its own toaster: page toasts sit behind an open dialog
 const TOASTER = "share";
 
+const toastStyle = {
+  background: "var(--color-ink)",
+  color: "var(--color-paper)",
+  border: "1px solid var(--color-line)",
+};
+
 const spinner = (
   <span
     aria-hidden
     className="mr-1.5 inline-block size-3 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px]"
   />
 );
+
+const emailProblem = (value: string) => {
+  if (!value) return "Please enter an email address.";
+  if (!value.includes("@")) return `“${value}” is missing an “@”.`;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+    return "Please enter a full email address, like ravi@team.dev.";
+  return "";
+};
 
 export default function ShareModal({
   file,
@@ -23,6 +37,7 @@ export default function ShareModal({
   onClose: () => void;
 }) {
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [role, setRole] = useState("editor");
   const [busy, setBusy] = useState("");
   // only for text the user may need to copy, so it must not disappear
@@ -94,6 +109,9 @@ export default function ShareModal({
 
   const invite = (e: React.FormEvent) => {
     e.preventDefault();
+    const problem = emailProblem(email.trim());
+    setEmailError(problem);
+    if (problem) return;
     run("invite", "Sending invite…", async (done) => {
       const result = await request("invite", {
         method: "POST",
@@ -139,7 +157,11 @@ export default function ShareModal({
       aria-label={`Share ${file.title}`}
       className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-panel p-5 text-paper shadow-2xl backdrop:bg-black/60"
     >
-      <Toaster toasterId={TOASTER} position="top-center" />
+      <Toaster
+        toasterId={TOASTER}
+        position="top-center"
+        toastOptions={{ style: toastStyle }}
+      />
 
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 truncate text-lg font-bold">
@@ -169,17 +191,44 @@ export default function ShareModal({
         </p>
       )}
 
-      <form onSubmit={invite} className="mt-4 flex flex-wrap gap-2">
-        <input
-          type="email"
-          required
-          autoFocus
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="ravi@team.dev"
-          aria-label="Email"
-          className="min-w-0 flex-1 basis-48 rounded-lg border border-line bg-transparent px-3 py-2 text-sm outline-none focus:border-pop"
-        />
+      {/* noValidate turns off the browser's own bubble */}
+      <form onSubmit={invite} noValidate className="mt-4 flex flex-wrap gap-2">
+        <div className="relative min-w-0 flex-1 basis-48">
+          <input
+            type="email"
+            autoFocus
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailError("");
+            }}
+            placeholder="ravi@team.dev"
+            aria-label="Email"
+            aria-invalid={!!emailError}
+            aria-describedby={emailError ? "email-error" : undefined}
+            className={`w-full rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus:border-pop ${emailError ? "border-pop" : "border-line"}`}
+          />
+          {emailError && (
+            <div
+              id="email-error"
+              role="alert"
+              className="absolute top-full left-0 z-10 mt-2 flex w-max max-w-72 items-start gap-2 rounded-lg border border-line bg-ink px-3 py-2 text-xs shadow-xl"
+            >
+              {/* little arrow pointing at the input */}
+              <span
+                aria-hidden
+                className="absolute -top-[5px] left-4 size-2 rotate-45 border-t border-l border-line bg-ink"
+              />
+              <span
+                aria-hidden
+                className="grid size-4 shrink-0 place-items-center rounded-full bg-pop font-bold text-ink"
+              >
+                !
+              </span>
+              <span className="break-all">{emailError}</span>
+            </div>
+          )}
+        </div>
 
         <select
           value={role}

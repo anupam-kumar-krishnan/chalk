@@ -2,6 +2,7 @@
 import { ReactNode, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import KanbanBoard, { Card } from "@/components/KanbanBoard";
+import { useCollab } from "@/lib/collab";
 
 // kept outside the component, so a save still finishes if the pane is hidden
 const pending = new Map<string, Card[]>();
@@ -27,10 +28,26 @@ function save(id: string, cards: Card[], done: (ok: boolean) => void) {
   );
 }
 
-// shows the board if this file has one, otherwise the drawing canvas (children)
+// files with a board get Board and Canvas tabs; others just show the canvas
 function Pane({ id, children }: { id: string; children: ReactNode }) {
   const [cards, setCards] = useState<Card[] | null>();
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<"board" | "canvas">("board");
+  const [incoming, setIncoming] = useState<Card[]>();
+  const room = useCollab()?.room;
+
+  useEffect(() => {
+    if (!room) return;
+    return room.subscribe("event", ({ event }) => {
+      const message = event as unknown as { type?: string; cards?: Card[] };
+      if (message?.type !== "kanban" || !message.cards) return;
+      // drop our own unsent save, so it can't overwrite the newer board
+      clearTimeout(timers.get(id));
+      pending.delete(id);
+      setCards(message.cards);
+      setIncoming(message.cards);
+    });
+  }, [room, id]);
 
   useEffect(() => {
     let live = true;
@@ -55,24 +72,49 @@ function Pane({ id, children }: { id: string; children: ReactNode }) {
   if (cards === null) return children;
 
   return (
-    <div className="relative min-h-0 flex-1">
-      <KanbanBoard
-        initial={cards}
-        onChange={(next) =>
-          save(id, next, (ok) =>
-            setError(ok ? "" : "Your last board change didn’t save."),
-          )
-        }
-      />
-      {error && (
-        <p
-          role="alert"
-          className="absolute bottom-3 left-3 rounded-md border border-line bg-panel px-3 py-2 text-sm text-pop"
-        >
-          {error}
-        </p>
-      )}
-    </div>
+    <>
+      <div
+        role="group"
+        aria-label="Diagram type"
+        className="flex shrink-0 gap-1 border-b border-line p-1 text-sm"
+      >
+        {(["board", "canvas"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+            className={`rounded-md px-3 py-1 capitalize ${tab === t ? "bg-paper text-ink" : "text-mute hover:text-paper"}`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {/* the board stays mounted, so it keeps receiving changes */}
+      <div className={tab === "board" ? "relative min-h-0 flex-1" : "hidden"}>
+        <KanbanBoard
+          initial={cards}
+          incoming={incoming}
+          onChange={(next) => {
+            setCards(next);
+            save(id, next, (ok) => {
+              setError(ok ? "" : "Your last board change didn’t save.");
+              if (ok)
+                room?.broadcastEvent({ type: "kanban", cards: next } as never);
+            });
+          }}
+        />
+        {error && (
+          <p
+            role="alert"
+            className="absolute bottom-3 left-3 rounded-md border border-line bg-panel px-3 py-2 text-sm text-pop"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+      {tab === "canvas" && children}
+    </>
   );
 }
 

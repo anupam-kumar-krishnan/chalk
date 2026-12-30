@@ -1,93 +1,150 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ReactNode, useEffect, useRef } from "react";
 
-const perks = [
-  ["Unlimited files", "No more 3-file limit."],
-  ["Docs and diagrams", "Write and draw side by side."],
-  ["Early access", "Try new features first."],
+const PLANS = [
+  { feature: "Files", free: "3", pro: "Unlimited" },
+  { feature: "Docs and diagrams", free: "✓", pro: "✓" },
+  { feature: "Pro templates", free: "—", pro: "✓" },
+  { feature: "AI text to diagram", free: "—", pro: "✓" },
+  { feature: "Price", free: "₹0", pro: "₹99" },
 ];
 
-export default function UpgradeModal({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [soon, setSoon] = useState(false);
+// shown when no thumbnail is passed in: the two Pro templates as mini cards
+const PREVIEWS = [
+  {
+    name: "API design",
+    color: "text-blue-400",
+    tilt: "-rotate-2",
+    steps: ["Client", "Gateway", "Service"],
+  },
+  {
+    name: "Low-level design",
+    color: "text-purple-400",
+    tilt: "rotate-2",
+    steps: ["User", "Order", "Payment"],
+  },
+];
 
-  // showModal gives focus trapping and Escape to close
+function Previews() {
+  return (
+    <>
+      {PREVIEWS.map((p) => (
+        <div
+          key={p.name}
+          className={`rounded-md border border-line bg-ink p-3 shadow-xl ${p.tilt}`}
+        >
+          <p className={`mb-2 text-xs font-bold ${p.color}`}>{p.name}</p>
+          <div
+            aria-hidden
+            className={`flex items-center gap-1 text-[11px] ${p.color}`}
+          >
+            {p.steps.map((step, i) => (
+              <span key={step} className="flex flex-1 items-center gap-1">
+                {i > 0 && <span className="text-mute">→</span>}
+                <span className="flex-1 rounded border border-current/50 py-2 text-center">
+                  {step}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="text-center text-sm text-mute">Both unlock with Pro</p>
+    </>
+  );
+}
+
+export default function UpgradeModal({
+  template,
+  art,
+  onClose,
+}: {
+  template?: string;
+  art?: ReactNode; // the card's thumbnail drawing
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // showModal gives focus trapping and closing with Escape
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
+    if (!dialog.current!.open) dialog.current!.showModal();
   }, []);
 
   return (
     <dialog
-      ref={ref}
+      ref={dialog}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-labelledby="upgrade-title"
-      className="m-auto w-[min(92vw,26rem)] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-paper shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-md border border-line bg-ink p-0 text-paper backdrop:bg-black/70"
     >
-      <div className="relative border-b border-line bg-linear-to-b from-pop/25 to-transparent px-6 pt-8 pb-6 text-center">
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-3 right-3 h-8 w-8 rounded-lg text-xl text-mute hover:bg-line hover:text-paper"
-        >
-          ×
-        </button>
-        <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-pop text-ink shadow-lg shadow-pop/30">
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z" />
-          </svg>
-        </span>
-        <h2 id="upgrade-title" className="text-2xl font-bold">
-          Upgrade to <span className="text-pop">Pro</span>
-        </h2>
-        <p className="mt-2 text-sm text-mute">
-          You’ve used all your free files. Keep your ideas coming.
-        </p>
-      </div>
-
-      <div className="px-6 py-5">
-        <ul className="space-y-4">
-          {perks.map(([title, about]) => (
-            <li key={title} className="flex gap-3">
-              <span
+      <div className="grid sm:grid-cols-[1.1fr_1fr]">
+        <div className="flex flex-col justify-center gap-4 border-b border-line bg-panel bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] bg-size-[20px_20px] p-5 sm:border-r sm:border-b-0">
+          {art ? (
+            <>
+              <svg
+                viewBox="0 0 320 190"
+                fill="none"
                 aria-hidden
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pop/15 text-sm text-pop"
+                className="w-full -rotate-2 rounded-md border border-line bg-ink text-paper shadow-xl"
               >
-                ✓
-              </span>
-              <span>
-                <span className="block text-sm font-medium">{title}</span>
-                <span className="block text-sm text-mute">{about}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+                {art}
+              </svg>
+              <p className="text-center text-sm text-mute">{template}</p>
+            </>
+          ) : (
+            <Previews />
+          )}
+        </div>
 
-        <button
-          onClick={() => setSoon(true)}
-          className="mt-6 w-full rounded-lg bg-pop py-3 text-sm font-bold text-ink hover:opacity-90"
-        >
-          Upgrade to Pro
-        </button>
-        <button
-          onClick={onClose}
-          className="mt-2 w-full rounded-lg py-2 text-sm text-mute hover:text-paper"
-        >
-          Maybe later
-        </button>
-        <p role="status" className="text-center text-xs text-mute">
-          {soon && "Payments are coming soon."}
-        </p>
+        <div className="p-6">
+          <h2 id="upgrade-title" className="text-xl font-bold">
+            This one is on Pro
+          </h2>
+          <p className="mt-1 text-sm text-mute">
+            Here’s what changes when you switch.
+          </p>
+
+          <table className="mt-5 w-full text-sm">
+            <thead>
+              <tr className="text-mute">
+                <th className="pb-2 text-left font-normal">
+                  <span className="sr-only">Feature</span>
+                </th>
+                <th className="pb-2 font-normal">Free</th>
+                <th className="pb-2 font-bold text-pop">Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PLANS.map((row) => (
+                <tr key={row.feature} className="border-t border-line">
+                  <th scope="row" className="py-2.5 text-left font-normal">
+                    {row.feature}
+                  </th>
+                  <td className="text-center text-mute">{row.free}</td>
+                  <td className="text-center font-medium">{row.pro}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="mt-6 flex items-center justify-between gap-3 text-sm">
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-mute underline hover:text-paper"
+            >
+              Not now
+            </button>
+            <Link
+              href="/pricing"
+              className="rounded-md bg-pop px-5 py-2.5 font-medium text-ink hover:opacity-90"
+            >
+              Proceed to pay ₹99 →
+            </Link>
+          </div>
+        </div>
       </div>
     </dialog>
   );
