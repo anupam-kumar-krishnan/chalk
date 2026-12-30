@@ -390,16 +390,60 @@ export default function Templates({
               key={t.name}
               onClick={() => use(t.name)}
               disabled={!(t.name in routes) && (disabled || busy)}
-              className="relative w-72 shrink-0 snap-start overflow-hidden lg:w-[calc((100%-1rem)/2)] xl:w-[calc((100%-3rem)/4)] rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
+              className="group relative w-72 shrink-0 snap-start overflow-hidden lg:w-[calc((100%-1rem)/2)] xl:w-[calc((100%-3rem)/4)] rounded-lg border border-line text-left hover:border-pop disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line"
             >
-              <svg
-                viewBox="0 0 320 190"
-                fill="none"
-                className="h-44 w-full border-b border-line bg-ink text-paper"
-                aria-hidden
-              >
-                {t.art}
-              </svg>
+              <span className="relative block h-44 overflow-hidden border-b border-line bg-ink">
+                <svg
+                  viewBox="0 0 320 190"
+                  fill="none"
+                  className={`h-full w-full text-paper ${"pro" in t ? "scale-105 opacity-70 blur-[2px]" : ""}`}
+                  aria-hidden
+                >
+                  {t.art}
+                </svg>
+                {/* lock over Pro previews */}
+                {"pro" in t && (
+                  <span className="absolute inset-0 grid place-items-center bg-linear-to-t from-ink via-ink/40 to-transparent">
+                    {/* soft glow behind the pill */}
+                    <span className="absolute h-16 w-40 rounded-full bg-pop/20 blur-2xl transition-colors duration-300 group-hover:bg-pop/35" />
+
+                    {/* 1px gradient border */}
+                    <span className="relative rounded-full bg-linear-to-b from-paper/40 via-paper/10 to-pop/50 p-px shadow-xl shadow-black/40">
+                      <span className="flex items-center gap-2 rounded-full bg-panel/85 py-1.5 pr-4 pl-1.5 backdrop-blur-md">
+                        <span className="grid size-7 place-items-center rounded-full bg-linear-to-br from-pop to-pop/60 text-ink">
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.25"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden
+                          >
+                            <rect
+                              x="5"
+                              y="11"
+                              width="14"
+                              height="10"
+                              rx="2.5"
+                            />
+                            {/* shackle opens on hover */}
+                            <path
+                              d="M8 11V7a4 4 0 0 1 8 0v4"
+                              className="origin-[16px_11px] motion-safe:transition-transform motion-safe:duration-300 group-hover:-translate-y-0.5 group-hover:rotate-12"
+                            />
+                          </svg>
+                        </span>
+                        <span className="text-xs font-semibold text-paper">
+                          Unlock with Pro
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                )}
+              </span>
               <span className="block p-3">
                 <span className="flex items-center justify-between font-medium">
                   {t.name}

@@ -217,7 +217,7 @@ export default function ShareModal({
               {/* little arrow pointing at the input */}
               <span
                 aria-hidden
-                className="absolute -top-[5px] left-4 size-2 rotate-45 border-t border-l border-line bg-ink"
+                className="absolute -top-1.25 left-4 size-2 rotate-45 border-t border-l border-line bg-ink"
               />
               <span
                 aria-hidden
