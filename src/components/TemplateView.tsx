@@ -212,7 +212,7 @@ export default function TemplateView({
         <div
           role="group"
           aria-label="View"
-          className="order-last mx-auto flex gap-1 rounded-lg border border-line bg-panel p-1 md:order-none"
+          className="order-last mx-auto flex gap-1 rounded-lg border border-line bg-panel p-1 md:order-0"
         >
           {MODES.map(({ id, label }) => (
             <button

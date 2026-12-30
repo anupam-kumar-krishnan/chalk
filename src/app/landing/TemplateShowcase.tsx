@@ -440,15 +440,60 @@ export default function Templates({ href }: { href: string }) {
               key={t.name}
               href={href}
               inert={n !== i}
-              className="block w-full shrink-0"
+              className="group block w-full shrink-0"
             >
-              <svg
-                viewBox={t.view}
-                className="h-64 w-full p-3 sm:h-96 md:h-120"
-                aria-hidden="true"
-              >
-                {t.art}
-              </svg>
+              <div className="relative overflow-hidden">
+                <svg
+                  viewBox={t.view}
+                  className={`h-64 w-full p-3 sm:h-96 md:h-120 ${t.pro ? "opacity-90 blur-[2px]" : ""}`}
+                  aria-hidden="true"
+                >
+                  {t.art}
+                </svg>
+
+                {/* lock over Pro previews */}
+                {t.pro && (
+                  <span className="absolute inset-0 grid place-items-center bg-linear-to-t from-[#16181d] via-[#16181d]/40 to-transparent">
+                    {/* soft glow behind the pill */}
+                    <span className="absolute h-24 w-60 rounded-full bg-pop/20 blur-3xl transition-colors duration-300 group-hover:bg-pop/35" />
+
+                    {/* 1px gradient border */}
+                    <span className="relative rounded-full bg-linear-to-b from-white/40 via-white/10 to-pop/50 p-px shadow-xl shadow-black/40">
+                      <span className="flex items-center gap-3 rounded-full bg-[#1f2026]/85 py-2 pr-5 pl-2 backdrop-blur-md">
+                        <span className="grid size-9 place-items-center rounded-full bg-linear-to-br from-pop to-pop/60 text-[#16181d]">
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="size-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2.25}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <rect
+                              x="5"
+                              y="11"
+                              width="14"
+                              height="10"
+                              rx="2.5"
+                            />
+                            {/* shackle opens on hover */}
+                            <path
+                              d="M8 11V7a4 4 0 0 1 8 0v4"
+                              className="origin-[16px_11px] motion-safe:transition-transform motion-safe:duration-300 group-hover:-translate-y-0.5 group-hover:rotate-12"
+                            />
+                          </svg>
+                        </span>
+                        <span className="text-sm font-semibold text-[#ece9e2]">
+                          Unlock with Pro
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                )}
+              </div>
+
               <div className="border-t border-white/10 bg-[#1f2026] p-5 md:px-8">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-xl font-semibold">{t.name}</h3>

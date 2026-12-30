@@ -339,6 +339,8 @@ export default function KanbanBoard({
   incoming?: Card[]; // a newer board from a collaborator
 }) {
   const [cards, setCards] = useState(initial);
+  // the card waiting for delete confirmation
+  const [deleting, setDeleting] = useState<Card | null>(null);
   const first = useRef(initial);
 
   // take a collaborator's board, keeping a new card you're still typing
@@ -455,7 +457,7 @@ export default function KanbanBoard({
 
   return (
     <div className="absolute inset-0 overflow-auto bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] bg-size-[24px_24px] p-4">
-      <div className="grid min-h-full min-w-[42rem] grid-cols-3 gap-3">
+      <div className="grid min-h-full min-w-2xl grid-cols-3 gap-3">
         {COLUMNS.map((column, c) => {
           const list = cards.filter((card) => card.col === column.id);
           return (
@@ -576,7 +578,7 @@ export default function KanbanBoard({
                       >
                         <Icon id={card.icon} />
                       </button>
-                      <span className="min-w-0 flex-1 break-words">
+                      <span className="min-w-0 flex-1 wrap-break-words">
                         <span className={`block text-base ${column.text}`}>
                           {card.title}
                         </span>
@@ -601,10 +603,7 @@ export default function KanbanBoard({
                           type="button"
                           aria-label={`Delete ${card.title}`}
                           title="Delete"
-                          onClick={() =>
-                            window.confirm(`Delete "${card.title}"?`) &&
-                            remove(card.id)
-                          }
+                          onClick={() => setDeleting(card)}
                           className="rounded px-1 text-sm text-mute hover:bg-line"
                         >
                           ✕
@@ -618,6 +617,50 @@ export default function KanbanBoard({
           );
         })}
       </div>
+      {deleting && (
+        <dialog
+          className="m-auto md:ml-[min(calc(50%+var(--split,50%)/2-12rem),calc(100%-25rem))] w-[calc(100%-2rem)] max-w-sm rounded-xl border border-line bg-panel p-0 text-paper shadow-2xl backdrop:bg-black/60"
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onClose={() => setDeleting(null)}
+          onClick={(e) => e.target === e.currentTarget && setDeleting(null)}
+          aria-labelledby="delete-card-title"
+        >
+          {/* padding sits inside, so only backdrop clicks hit the dialog itself */}
+          <div className="p-5">
+            <h2
+              id="delete-card-title"
+              className="text-lg font-bold wrap-break-words"
+            >
+              Delete “{deleting.title}”?
+            </h2>
+            <p className="mt-2 text-sm text-mute">
+              This card will be removed from the board.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setDeleting(null)}
+                className="rounded-lg px-4 py-2 text-sm text-mute hover:bg-line hover:text-paper"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  remove(deleting.id);
+                  setDeleting(null);
+                }}
+                className="rounded-lg bg-pop px-4 py-2 text-sm font-medium text-ink hover:opacity-90"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
       {picked && (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
