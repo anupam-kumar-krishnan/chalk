@@ -23,42 +23,204 @@ const diagramArt = (
 );
 
 const notesArt = (
-  <g fill="currentColor" fontSize="9">
-    <text x="16" y="22" fontSize="13" fontWeight="bold">
-      Weekly sync
+  <g fill="currentColor" fontSize="8">
+    {/* Left Half: Weekly Sync Doc */}
+    <text x="12" y="22" fontSize="11" fontWeight="bold">
+      Weekly Sync
     </text>
-    <text x="16" y="38">
-      Agenda for this meeting.
+    <text x="12" y="34" opacity="0.7" fontSize="6.5">
+      Goal: Unblock Beta release.
     </text>
+
     {[
-      "Review last week’s tasks",
-      "Plan the next release",
-      "Open questions",
+      "1. Sprint & Kanban review",
+      "2. Triage open bugs",
+      "3. Lock release scope",
     ].map((line, i) => (
       <g key={line}>
         <rect
-          x="16"
-          y={46 + i * 23}
-          width="288"
-          height="19"
-          rx="3"
+          x="12"
+          y={42 + i * 19}
+          width="124"
+          height="15"
+          rx="2.5"
           fill="#9ca3af"
           opacity="0.15"
         />
-        <text x="24" y={59 + i * 23} fontFamily="monospace">
+        <text x="16" y={52 + i * 19} fontFamily="monospace" fontSize="6.2">
           {line}
         </text>
       </g>
     ))}
-    <text x="16" y="134" fontSize="13" fontWeight="bold">
+
+    <text x="12" y="114" fontSize="9.5" fontWeight="bold">
       1. Decisions
     </text>
-    <text x="16" y="149">
-      Record what was agreed and who owns it.
+    <text x="12" y="126" opacity="0.8" fontSize="6.5">
+      • Beta scope locked
     </text>
-    <text x="16" y="170" fontSize="13" fontWeight="bold">
+    <text x="12" y="136" opacity="0.8" fontSize="6.5">
+      • Design sign-off Thu
+    </text>
+
+    <text x="12" y="156" fontSize="9.5" fontWeight="bold">
       2. Next steps
     </text>
+    <text x="12" y="168" opacity="0.7" fontSize="6.5">
+      • Patch P1 bugs (@alex)
+    </text>
+
+    {/* Vertical Split Divider */}
+    <line
+      x1="144"
+      y1="10"
+      x2="144"
+      y2="180"
+      stroke="#9ca3af"
+      strokeOpacity="0.2"
+      strokeWidth="1"
+    />
+
+    {/* Right Half: 3-Column Kanban Board */}
+    {/* Column 1: To do (Blue) */}
+    <g>
+      <rect
+        x="150"
+        y="14"
+        width="50"
+        height="162"
+        rx="4"
+        fill="#9ca3af"
+        opacity="0.08"
+      />
+      <text x="154" y="25" fontSize="6" fontWeight="bold" fill="#60a5fa">
+        To do
+      </text>
+      <rect
+        x="153"
+        y="31"
+        width="44"
+        height="22"
+        rx="2.5"
+        fill="#3b82f6"
+        fillOpacity="0.18"
+        stroke="#3b82f6"
+        strokeOpacity="0.5"
+        strokeWidth="0.7"
+      />
+      <text x="156" y="40" fontSize="4.6" fontWeight="bold" fill="#93c5fd">
+        Prepare agenda
+      </text>
+      <text x="156" y="48" fontSize="4.2" opacity="0.7">
+        Collect topics
+      </text>
+
+      <rect
+        x="153"
+        y="57"
+        width="44"
+        height="22"
+        rx="2.5"
+        fill="#3b82f6"
+        fillOpacity="0.18"
+        stroke="#3b82f6"
+        strokeOpacity="0.5"
+        strokeWidth="0.7"
+      />
+      <text x="156" y="66" fontSize="4.6" fontWeight="bold" fill="#93c5fd">
+        Book next sync
+      </text>
+      <text x="156" y="74" fontSize="4.2" opacity="0.7">
+        Send invite
+      </text>
+    </g>
+
+    {/* Column 2: In progress (Purple) */}
+    <g>
+      <rect
+        x="204"
+        y="14"
+        width="52"
+        height="162"
+        rx="4"
+        fill="#9ca3af"
+        opacity="0.08"
+      />
+      <text x="208" y="25" fontSize="6" fontWeight="bold" fill="#c084fc">
+        In progress
+      </text>
+      <rect
+        x="207"
+        y="31"
+        width="46"
+        height="22"
+        rx="2.5"
+        fill="#a855f7"
+        fillOpacity="0.18"
+        stroke="#a855f7"
+        strokeOpacity="0.5"
+        strokeWidth="0.7"
+      />
+      <text x="210" y="40" fontSize="4.6" fontWeight="bold" fill="#d8b4fe">
+        Fix open bugs
+      </text>
+      <text x="210" y="48" fontSize="4.2" opacity="0.7">
+        From last week
+      </text>
+
+      <rect
+        x="207"
+        y="57"
+        width="46"
+        height="22"
+        rx="2.5"
+        fill="#a855f7"
+        fillOpacity="0.18"
+        stroke="#a855f7"
+        strokeOpacity="0.5"
+        strokeWidth="0.7"
+      />
+      <text x="210" y="66" fontSize="4.6" fontWeight="bold" fill="#d8b4fe">
+        Review designs
+      </text>
+      <text x="210" y="74" fontSize="4.2" opacity="0.7">
+        Needs feedback
+      </text>
+    </g>
+
+    {/* Column 3: Done (Green) */}
+    <g>
+      <rect
+        x="260"
+        y="14"
+        width="48"
+        height="162"
+        rx="4"
+        fill="#9ca3af"
+        opacity="0.08"
+      />
+      <text x="264" y="25" fontSize="6" fontWeight="bold" fill="#4ade80">
+        Done
+      </text>
+      <rect
+        x="263"
+        y="31"
+        width="42"
+        height="22"
+        rx="2.5"
+        fill="#22c55e"
+        fillOpacity="0.18"
+        stroke="#22c55e"
+        strokeOpacity="0.5"
+        strokeWidth="0.7"
+      />
+      <text x="266" y="40" fontSize="4.6" fontWeight="bold" fill="#86efac">
+        Share notes
+      </text>
+      <text x="266" y="48" fontSize="4.2" opacity="0.7">
+        Sent to team
+      </text>
+    </g>
   </g>
 );
 

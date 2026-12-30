@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
-import { motion, MotionConfig } from "motion/react";
 import { createAuthClient } from "better-auth/react";
 import Hero from "@/app/landing/Hero";
 import UrlBoard from "@/app/landing/UrlBoard";
@@ -23,6 +22,9 @@ html { scroll-behavior:smooth; }
 body { background:#16181d; color:#ece9e2; }
 :focus-visible { outline:2px solid #8ecdf7; outline-offset:3px; }
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+@keyframes swing{0%,100%{rotate:-5deg}50%{rotate:35deg}}
+.swing{transform-origin:50% 100%;animation:swing 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.swing{animation:none;rotate:20deg}}
 @keyframes flow{to{stroke-dashoffset:-14}}
 @keyframes grow{0%{transform:scaleX(0)}30%,90%{transform:scaleX(1)}100%{transform:scaleX(0)}}
 @keyframes type{0%{width:0}50%,90%{width:16ch}100%{width:0}}
@@ -93,457 +95,6 @@ body { background:#16181d; color:#ece9e2; }
 @media(prefers-reduced-motion:reduce){.crew *{animation:none!important}}
 `;
 
-const START =
-  "Customer -> Web app -> Orders API -> Payments\nOrders API -> Inventory\nPayments -> Email receipt";
-
-function layout(text: string) {
-  const depth: Record<string, number> = {};
-  const edges: [string, string][] = [];
-  text.split("\n").forEach((line) => {
-    const names = line
-      .split("->")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    names.forEach((n, i) => {
-      depth[n] ??= 0;
-      if (i) edges.push([names[i - 1], n]);
-    });
-  });
-  const names = Object.keys(depth);
-  // longest path, bounded so loops can't run forever
-  for (let i = 1; i < names.length; i++)
-    edges.forEach(([a, b]) => {
-      depth[b] = Math.max(depth[b], Math.min(depth[a] + 1, names.length - 1));
-    });
-  const rows: number[] = [];
-  const nodes = names.map((name) => {
-    const d = depth[name],
-      r = (rows[d] = (rows[d] ?? -1) + 1);
-    return { name, x: 20 + r * 180, y: 20 + d * 84 };
-  });
-  return {
-    nodes,
-    edges,
-    w: Math.max(2, ...rows.map((r) => (r ?? 0) + 1)) * 180 + 20,
-    h: Math.max(1, rows.length) * 84,
-  };
-}
-
-const tools = [
-  "M6 4l12 7-5 1.5-2.5 5z",
-  "M5 5h14v14H5z",
-  "M12 4a8 8 0 100 16 8 8 0 000-16z",
-  "M6 18L18 6M9 6h9v9",
-  "M5 19L19 5",
-  "M4 20l1-4L16 5l3 3L8 19z",
-  "M4 7h10M9 7v11M14 12h6M17 12v6",
-  "M8 4v8M4 8h8M15 12a4 4 0 100 8 4 4 0 000-8zM18 19l3 3",
-];
-
-function LiveBoard() {
-  const [text, setText] = useState(START);
-  const [view, setView] = useState("Both");
-  const [drawn, setDrawn] = useState(true);
-  const [zoom, setZoom] = useState(0.75);
-  const [tool, setTool] = useState(0);
-  const { nodes, edges, w, h } = layout(text);
-  const at = (n: string) => nodes.find((x) => x.name === n)!;
-  const box = "rounded-xl border border-white/10 bg-[#1f2026]";
-  return (
-    <MotionConfig reducedMotion="user">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#16181d] text-left text-sm">
-        <div className="flex items-center justify-between border-b border-white/10 p-2">
-          <b className="px-2">Chalk</b>
-          <div className={`flex p-1 ${box}`}>
-            {["Doc", "Both", "Diagram"].map((v) => (
-              <button
-                key={v}
-                onClick={() => setView(v)}
-                aria-pressed={view === v}
-                className={`rounded-lg px-4 py-1 ${view === v ? "bg-[#ece9e2] text-[#16181d]" : "text-[#9b9ca6]"}`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          <span className="w-12" />
-        </div>
-        <div className={`grid ${view === "Both" ? "md:grid-cols-2" : ""}`}>
-          {view !== "Diagram" && (
-            <div className="flex h-130 flex-col border-r-4 border-white/10 p-5">
-              <h3 className="text-2xl font-bold">Checkout service</h3>
-              <h3 className="mt-4 text-2xl font-bold">Checkout flow</h3>
-              <p className="my-3">
-                Write one chain per line, select it, then press the sparkle
-                button.
-              </p>
-              <textarea
-                aria-label="Flow chains"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                spellCheck={false}
-                className="flex-1 resize-none bg-transparent leading-10"
-              />
-              <div
-                className={`flex w-fit items-center gap-4 px-4 py-2 text-[#9b9ca6] ${box}`}
-              >
-                <span>+</span>
-                <b>T</b>
-                <span>≔</span>
-                <span>{"<>"}</span>
-                <button
-                  onClick={() => setDrawn(true)}
-                  aria-label="Draw diagram"
-                  className="text-pop"
-                >
-                  ✦
-                </button>
-              </div>
-            </div>
-          )}
-          {view !== "Doc" && (
-            <div className="flex h-130 min-w-0 flex-col">
-              <div className="relative flex-1 overflow-hidden bg-[radial-gradient(#ffffff1f_1px,transparent_1px)] bg-size-[24px_24px]">
-                <div className="absolute inset-0 overflow-auto py-4 pl-16 pr-3">
-                  {!drawn ? (
-                    <p className="flex h-full items-center justify-center text-center text-[#9b9ca6]">
-                      Describe a system below, or pick a tool to start drawing.
-                    </p>
-                  ) : (
-                    <svg
-                      viewBox={`0 0 ${w} ${h}`}
-                      className="mx-auto"
-                      style={{ width: `${zoom * 100}%`, maxWidth: w * zoom }}
-                      role="img"
-                      aria-label="Diagram of the flow"
-                    >
-                      <defs>
-                        <marker
-                          id="tip"
-                          viewBox="0 0 8 8"
-                          refX="7"
-                          refY="4"
-                          markerWidth="7"
-                          markerHeight="7"
-                          orient="auto"
-                        >
-                          <path d="M0 0L8 4L0 8z" fill="#9b9ca6" />
-                        </marker>
-                      </defs>
-                      {edges.map(([a, b], i) => {
-                        const p = at(a),
-                          q = at(b);
-                        return (
-                          <motion.path
-                            key={a + b + i}
-                            d={`M${p.x + 75} ${p.y + 40}C${p.x + 75} ${p.y + 72},${q.x + 75} ${q.y - 32},${q.x + 75} ${q.y}`}
-                            fill="none"
-                            stroke="#9b9ca6"
-                            strokeWidth={1.5}
-                            markerEnd="url(#tip)"
-                            initial={{ pathLength: 0 }}
-                            animate={{ pathLength: 1 }}
-                            transition={{ delay: i * 0.12 }}
-                          />
-                        );
-                      })}
-                      {nodes.map((n, i) => (
-                        <motion.g
-                          key={n.name}
-                          initial={{ opacity: 0, x: n.x, y: n.y }}
-                          animate={{ opacity: 1, x: n.x, y: n.y }}
-                          transition={{ delay: i * 0.08 }}
-                        >
-                          <rect
-                            width={150}
-                            height={40}
-                            rx={10}
-                            fill="#1f2026"
-                            stroke="#ece9e255"
-                          />
-                          <text
-                            x={75}
-                            y={25}
-                            textAnchor="middle"
-                            fill="#ece9e2"
-                            fontSize={13}
-                          >
-                            {n.name.slice(0, 20)}
-                          </text>
-                        </motion.g>
-                      ))}
-                    </svg>
-                  )}
-                </div>
-                <div
-                  className={`absolute left-3 top-3 flex flex-col p-1 ${box}`}
-                >
-                  {tools.map((d, i) => (
-                    <button
-                      key={d}
-                      onClick={() => setTool(i)}
-                      aria-label={`Tool ${i + 1}`}
-                      className={`rounded-lg p-2 ${tool === i ? "bg-white/10 text-[#ece9e2]" : "text-[#9b9ca6]"}`}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="size-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={1.5}
-                      >
-                        <path d={d} />
-                      </svg>
-                    </button>
-                  ))}
-                </div>
-                <div
-                  className={`absolute bottom-3 right-3 flex gap-4 px-4 py-2 ${box}`}
-                >
-                  <button
-                    aria-label="Zoom out"
-                    onClick={() => setZoom(Math.max(0.5, zoom - 0.25))}
-                  >
-                    −
-                  </button>
-                  <span className="text-[#9b9ca6]">{zoom * 100}%</span>
-                  <button
-                    aria-label="Zoom in"
-                    onClick={() => setZoom(Math.min(2, zoom + 0.25))}
-                  >
-                    +
-                  </button>
-                  <button onClick={() => setZoom(0.75)}>Reset</button>
-                </div>
-              </div>
-              <div className="border-t border-white/10 p-3">
-                <div className="flex gap-2">
-                  <input
-                    aria-label="Describe a system"
-                    placeholder="e.g. OAuth login flow with a mobile app and an auth server"
-                    className={`min-w-0 flex-1 px-3 ${box}`}
-                  />
-                  <button
-                    onClick={() => setDrawn(true)}
-                    className="rounded-xl bg-pop px-4 py-2.5 font-semibold text-[#16181d]"
-                  >
-                    Generate diagram
-                  </button>
-                </div>
-                <div className="mt-2 flex gap-4 text-xs text-[#9b9ca6] underline">
-                  <button onClick={() => setDrawn(true)}>
-                    Draw from my doc
-                  </button>
-                  <button onClick={() => setDrawn(false)}>Clear canvas</button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </MotionConfig>
-  );
-}
-
-function Views() {
-  const [view, setView] = useState("Both");
-  return (
-    <div>
-      <div className="inline-flex rounded-full bg-[#16181d] p-1 text-sm">
-        {["Doc", "Both", "Diagram"].map((v) => (
-          <button
-            key={v}
-            onClick={() => setView(v)}
-            aria-pressed={view === v}
-            className={`rounded-full px-5 py-1.5 ${view === v ? "bg-[#ece9e2] text-[#16181d]" : "text-[#9b9ca6]"}`}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4 flex h-28 gap-4 rounded-2xl bg-[#16181d] p-5">
-        {view !== "Diagram" && (
-          <motion.div layout className="flex-1 space-y-3">
-            {[90, 70, 80].map((w) => (
-              <div
-                key={w}
-                className="grow h-2.5 rounded bg-white/15"
-                style={{ width: `${w}%`, animationDelay: `${(90 - w) / 40}s` }}
-              />
-            ))}
-          </motion.div>
-        )}
-        {view !== "Doc" && (
-          <motion.div
-            layout
-            className="flex flex-1 items-center justify-center text-xs"
-          >
-            <span className="rounded-lg border border-white/25 px-3 py-2">
-              API
-            </span>
-            <span className="grow h-0.5 w-10 bg-pop" />
-            <span className="rounded-lg border border-white/25 px-3 py-2">
-              DB
-            </span>
-          </motion.div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Draft() {
-  return (
-    <div>
-      <div className="rounded-xl bg-[#16181d] p-4 font-mono text-sm">
-        <span className="type">OAuth login flow</span>
-        <motion.span
-          className="text-pop"
-          animate={{ opacity: [1, 0, 1] }}
-          transition={{ repeat: Infinity, duration: 1 }}
-        >
-          |
-        </motion.span>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2 text-xs">
-        {["App", "Auth server", "Token"].map((t, i) => (
-          <span
-            key={t}
-            style={{ animationDelay: `${i * 0.4}s` }}
-            className="pop rounded-lg border border-pop px-3 py-1.5 text-pop"
-          >
-            {t}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Canvas() {
-  const [p, setP] = useState({ x: 180, y: 15 });
-  return (
-    <svg viewBox="0 0 280 120" className="w-full">
-      <path
-        className="flow"
-        d={`M90 75L${p.x} ${p.y + 15}`}
-        stroke="#ff4d6d"
-        strokeWidth={2}
-      />
-      <rect
-        x={10}
-        y={60}
-        width={80}
-        height={30}
-        rx={8}
-        fill="#16181d"
-        stroke="#ece9e255"
-      />
-      <text x={50} y={79} textAnchor="middle" fill="#ece9e2" fontSize={12}>
-        API
-      </text>
-      <g
-        transform={`translate(${p.x} ${p.y})`}
-        className="cursor-grab touch-none"
-        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-        onPointerMove={(e) => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect(),
-            k = 280 / r.width;
-          setP({
-            x: Math.max(100, Math.min(190, (e.clientX - r.left) * k - 45)),
-            y: Math.max(0, Math.min(90, (e.clientY - r.top) * k - 15)),
-          });
-        }}
-      >
-        <rect width={90} height={30} rx={8} fill="#16181d" stroke="#ff4d6d" />
-        <text x={45} y={19} textAnchor="middle" fill="#ece9e2" fontSize={12}>
-          Database
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-const icons = [
-  "M4 4h16v6H4zM4 14h16v6H4z",
-  "M7 18a4 4 0 010-8 6 6 0 0111 2 3 3 0 010 6z",
-  "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",
-  "M3 6h18v12H3zM3 7l9 7 9-7",
-  "M3 5h18v14H3zM3 10h18",
-  "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0",
-];
-const visuals = [
-  <Views key="v" />,
-  <svg key="g" viewBox="0 0 270 120" className="w-full">
-    <path
-      className="flow"
-      d="M100 60C135 60 135 25 170 25M100 60C135 60 135 95 170 95"
-      fill="none"
-      stroke="#ff4d6d"
-      strokeWidth="2"
-    />
-    <rect
-      x="10"
-      y="45"
-      width="90"
-      height="30"
-      rx="8"
-      fill="#16181d"
-      stroke="#ece9e255"
-    />
-    <text x="55.0" y="64" textAnchor="middle" fill="#ece9e2" fontSize="12">
-      Orders API
-    </text>
-    <rect
-      x="170"
-      y="10"
-      width="90"
-      height="30"
-      rx="8"
-      fill="#16181d"
-      stroke="#ece9e255"
-    />
-    <text x="215.0" y="29" textAnchor="middle" fill="#ece9e2" fontSize="12">
-      Payments
-    </text>
-    <rect
-      x="170"
-      y="80"
-      width="90"
-      height="30"
-      rx="8"
-      fill="#16181d"
-      stroke="#ece9e255"
-    />
-    <text x="215.0" y="99" textAnchor="middle" fill="#ece9e2" fontSize="12">
-      Inventory
-    </text>
-  </svg>,
-  <Draft key="d" />,
-  <Canvas key="c" />,
-  <div key="i" className="grid grid-cols-3 gap-3">
-    {icons.map((d, i) => (
-      <motion.div
-        key={d}
-        whileHover={{ y: -4 }}
-        className="flex aspect-square items-center justify-center rounded-2xl bg-[#16181d] text-pop"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          className="float size-7"
-          style={{ animationDelay: `${i * 0.2}s` }}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-        >
-          <path d={d} />
-        </svg>
-      </motion.div>
-    ))}
-  </div>,
-];
-
 const steps = [
   ["Prompt", "Describe a system in plain words, or write one chain per line."],
   [
@@ -602,39 +153,6 @@ function Journey() {
   );
 }
 
-const features = [
-  [
-    "Docs that hold diagrams",
-    "Write and draw in one workspace. Switch between Doc, Both and Diagram views.",
-    "md:col-span-2",
-  ],
-  [
-    "Chains become graphs",
-    "Repeat a name and it stays one box with more arrows.",
-    "",
-  ],
-  [
-    "A first draft in seconds",
-    "Describe a flow in plain words, or point the AI at your doc.",
-    "",
-  ],
-  [
-    "A canvas you can move",
-    "Drag any box and arrows follow. Zoom, fit, undo and redo.",
-    "",
-  ],
-  [
-    "Icons for real systems",
-    "Servers, clouds, locks, mail, cards and more, ready to drop in.",
-    "",
-  ],
-];
-const prompts = [
-  "OAuth login flow with a mobile app and an auth server",
-  "Checkout service with payments, inventory and email receipts",
-  "URL shortener with a cache and a database",
-  "Notification system with a queue and workers",
-];
 const faqs = [
   [
     "Do I need AI to make a diagram?",
@@ -668,7 +186,8 @@ const plans = [
   },
   {
     name: "Pro",
-    price: "₹499",
+    price: "₹99",
+    oldPrice: "₹499",
     note: "For teams who design systems together.",
     icon: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
     items: [
@@ -752,24 +271,6 @@ export default function Page() {
           <h2 className={h2}>From a sentence to a shared diagram</h2>
           <Journey />
         </section>
-        {/* <section id="features" className={wrap}>
-          <h2 className={h2}>Built for writing about systems</h2>
-          <div className="bento grid gap-6 md:grid-cols-3">
-            {features.map(([t, d, span], i) => (
-              <article
-                key={t}
-                className={`flex flex-col rounded-3xl border border-white/10 bg-[#1f2026] p-8 md:p-10 ${span}`}
-              >
-                <h3 className="mb-3 text-xl font-semibold">{t}</h3>
-                <p className="max-w-md text-[#9b9ca6]">{d}</p>
-                <div className="mt-auto pt-8">{visuals[i]}</div>
-              </article>
-            ))}
-          </div>
-          <p className="mt-6 text-[#9b9ca6]">
-            Tools: select, rectangle, ellipse, arrow, line, pen, text and icons.
-          </p>
-        </section> */}
         <section id="features" className={wrap}>
           <h2 className={h2}>Built for writing about systems</h2>
           <Bento />
@@ -786,8 +287,45 @@ export default function Page() {
               return (
                 <div
                   key={p.name}
-                  className={`flex flex-col rounded-3xl border bg-[#1f2026] p-7 ${pro ? "border-pop" : "border-white/10"}`}
+                  className={`relative flex flex-col rounded-3xl border bg-[#1f2026] p-7 ${pro ? "border-pop" : "border-white/10"}`}
                 >
+                  {pro && (
+                    <>
+                      <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-pop px-4 py-1 text-xs font-bold text-[#16181d]">
+                        New Year Discount, 80% off
+                      </span>
+                      <svg
+                        viewBox="0 0 64 64"
+                        className="absolute -top-10 -right-4 size-20 md:-right-6 swing"
+                        aria-hidden="true"
+                      >
+                        <rect
+                          x="10"
+                          y="30"
+                          width="44"
+                          height="28"
+                          rx="4"
+                          fill="#ff4d6d"
+                        />
+                        <rect
+                          x="6"
+                          y="20"
+                          width="52"
+                          height="12"
+                          rx="3"
+                          fill="#ff758c"
+                        />
+                        <path d="M28 20h8v38h-8z" fill="#ffd166" />
+                        <path
+                          d="M32 20C24 4 10 8 17 17c3 3 9 3 15 3zm0 0C40 4 54 8 47 17c-3 3-9 3-15 3z"
+                          fill="none"
+                          stroke="#ffd166"
+                          strokeWidth="4"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </>
+                  )}
                   <span className="flex size-11 -rotate-6 items-center justify-center rounded-xl bg-pop text-[#16181d]">
                     <svg
                       viewBox="0 0 24 24"
@@ -802,7 +340,7 @@ export default function Page() {
                     </svg>
                   </span>
                   <h3 className="mt-6 text-xl font-bold">{p.name}</h3>
-                  <p className={"mt-1 text-sm text-[#9b9ca6]"}>{p.note}</p>
+                  <p className="mt-1 text-sm text-[#9b9ca6]">{p.note}</p>
                   <ul className="my-6 space-y-3 text-sm">
                     {p.items.map((x) => (
                       <li key={x} className="flex items-start gap-3">
@@ -822,16 +360,23 @@ export default function Page() {
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-auto pt-6 text-4xl font-bold">
-                    {p.price}
-                    <span className="text-sm font-normal text-[#9b9ca6]">
-                      {" "}
-                      / month
+                  <p className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-6">
+                    <span className="text-4xl font-bold">
+                      {p.price}
+                      <span className="text-sm font-normal text-[#9b9ca6]">
+                        {" "}
+                        / month
+                      </span>
                     </span>
+                    {p.oldPrice && (
+                      <del className="text-lg text-[#9b9ca6]">
+                        {p.oldPrice} / month
+                      </del>
+                    )}
                   </p>
                   <Link
                     href={p.href}
-                    className={`mt-5 block rounded-full py-3 text-center font-semibold transition hover:brightness-110 ${pro ? "bg-pop text-[#16181d]" : "bg-[#ece9e2] text-[#16181d]"}`}
+                    className={`mt-5 block rounded-full py-3 text-center font-semibold text-[#16181d] transition hover:brightness-110 ${pro ? "bg-pop" : "bg-[#ece9e2]"}`}
                   >
                     {p.cta}
                   </Link>

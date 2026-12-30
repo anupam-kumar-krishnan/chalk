@@ -10,35 +10,54 @@ const row = (cells: string[], tag = "td") =>
   `<tr>${cells.map((c) => `<${tag}><p>${c}</p></${tag}>`).join("")}</tr>`;
 const table = (head: string[], rows: string[][]) =>
   `<table><tbody>${row(head, "th")}${rows.map((r) => row(r)).join("")}</tbody></table>`;
+
 const agenda = [
-  "Review last week’s tasks",
-  "Plan the next release",
-  "Open questions",
+  "1. Sprint & Kanban review (10m) — Walk through In progress & Done cards",
+  "2. Triage open bugs & feedback (10m) — Review bugs from last week",
+  "3. Lock next release scope (10m) — Confirm owners before moving cards to To do",
 ];
 
 export const html = `
 <br/>
 <h1>Weekly Sync</h1>
-<p>Agenda for this meeting.</p>
+<p><strong>Date:</strong> Dec 30, 2026 • <strong>Goal:</strong> Unblock the Beta release and lock sprint scope.</p>
 ${agenda.map((line) => `<pre><code>${line}</code></pre>`).join("")}
 <h2>1. Decisions</h2>
-<p>Record what was agreed and who owns it.</p>
+<ul>
+  <li><p><strong>Beta scope locked:</strong> Deferring non-critical UI polish until after Beta.</p></li>
+  <li><p><strong>Design sign-off:</strong> @priya to finalize feedback on reviewed designs by Thursday.</p></li>
+</ul>
 <h2>2. Next steps</h2>
 ${table(
   ["Task", "Owner", "Due", "Status"],
   [
-    ["", "", "", "To do"],
-    ["", "", "", "To do"],
-    ["", "", "", "To do"],
+    [
+      "Triage and patch remaining P1 bugs from last week",
+      "@alex",
+      "Fri, Jan 2",
+      "In progress",
+    ],
+    [
+      "Finalize design revisions and share updated specs",
+      "@priya",
+      "Thu, Jan 1",
+      "To do",
+    ],
+    [
+      "Send calendar invite & pre-read agenda for next sync",
+      "@sam",
+      "Mon, Jan 5",
+      "To do",
+    ],
   ],
 )}
 <h2>3. Milestones</h2>
 ${table(
   ["Milestone", "Target date", "Status"],
   [
-    ["Design approved", "", "On track"],
-    ["Beta release", "", "At risk"],
-    ["Public launch", "", "Not started"],
+    ["Design approved", "Jan 2, 2027", "On track"],
+    ["Beta release", "Jan 9, 2027", "At risk"],
+    ["Public launch", "Jan 23, 2027", "Not started"],
   ],
 )}
 

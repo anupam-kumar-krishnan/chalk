@@ -22,11 +22,11 @@ export default async function Page({
     (await cookies()).get("sidebar-collapsed")?.value === "true";
 
   return (
-    <>
+    <div className="dashboard-scroll contents">
       <DashboardView defaultCollapsed={collapsed} />
       <Suspense fallback={null}>
         <VerifiedToast />
       </Suspense>
-    </>
+    </div>
   );
 }
