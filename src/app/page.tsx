@@ -155,16 +155,24 @@ function Journey() {
 
 const faqs = [
   [
+    "What is Chalk?",
+    "A workspace where docs and diagrams sit side by side, so you can explain a system and draw it in one place.",
+  ],
+  [
     "Do I need AI to make a diagram?",
-    "No. Write chains like A -> B, or draw by hand.",
+    "No. Write chains like A -> B, or draw by hand, then drag, rename and redraw anything.",
   ],
   [
-    "Can I change what the AI draws?",
-    "Yes. Drag, rename and redraw anything, with undo and redo.",
+    "Is Chalk free?",
+    "Yes. The Free plan includes up to 3 docs, manual drawing and exports. Pro adds AI diagrams and unlimited docs, and you can join its waitlist.",
   ],
   [
-    "What can I draw by hand?",
-    "Rectangles, ellipses, arrows, lines, pen strokes, text and icons.",
+    "Can I share my work?",
+    "Yes. Share view-only links for free, or export to Markdown, PNG or JPG. Editor permissions and live editing come with Pro.",
+  ],
+  [
+    "How do private notes work?",
+    "Make a note private to lock it with a 4-digit PIN. Forgot it? Sign in again and reset it.",
   ],
 ];
 

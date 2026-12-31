@@ -1,7 +1,7 @@
 "use client";
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import Link from "next/link";
-import { motion, MotionConfig } from "motion/react";
+import { motion, MotionConfig, useReducedMotion } from "motion/react";
 
 const box = "rounded-xl border border-white/10 bg-[#22242b]";
 const pink = "bg-[#ff4d6d] text-[#16181d]";
@@ -334,6 +334,72 @@ function Templates() {
   );
 }
 
+const notes = [
+  ["Launch plan", "Edited today"],
+  ["Salary notes", "Edited yesterday"],
+  ["Product ideas", "Edited Monday"],
+];
+
+function PinLock() {
+  const [step, setStep] = useState(0);
+  const still = useReducedMotion();
+  const open = step > 4;
+
+  useEffect(() => {
+    if (still) return;
+    const timer = setInterval(() => setStep((s) => (s + 1) % 10), 500);
+    return () => clearInterval(timer);
+  }, [still]);
+
+  return (
+    <div
+      className={`${box} mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden`}
+    >
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-sm">
+        <b>Private</b>
+        <span
+          className={`rounded-full px-3 py-0.5 text-xs ${open ? "bg-white/10" : pink}`}
+        >
+          {open ? "Unlocked" : "Locked"}
+        </span>
+      </div>
+      <div className="relative min-h-0 flex-1">
+        <ul
+          aria-hidden={!open}
+          className={`px-4 transition duration-500 ${open ? "" : "blur-sm select-none opacity-40"}`}
+        >
+          {notes.map(([name, time]) => (
+            <li
+              key={name}
+              className="flex justify-between gap-3 border-b border-white/10 py-3 text-sm last:border-0"
+            >
+              <span>{name}</span>
+              <span className="text-xs text-[#9b9ca6]">{time}</span>
+            </li>
+          ))}
+        </ul>
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3"
+          animate={{ opacity: open ? 0 : 1, scale: open ? 0.95 : 1 }}
+        >
+          <b className="text-sm">Enter Your PIN</b>
+          <div className="flex gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <span
+                key={i}
+                className={`flex size-11 items-center justify-center rounded-lg border bg-[#16181d] ${i < step ? "border-pop" : "border-white/15"}`}
+              >
+                {i < step && <span className="size-2.5 rounded-full bg-pop" />}
+              </span>
+            ))}
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
 export default function Bento() {
   return (
     <MotionConfig reducedMotion="user">
@@ -384,6 +450,13 @@ export default function Bento() {
           text="Copy a ready-made doc for system design, APIs, user flows or your daily sync."
         >
           <Templates />
+        </Card>
+        <Card
+          span="md:col-span-2 lg:col-span-6"
+          title="Private notes with PIN lock"
+          text="Lock sensitive notes behind a 4-digit PIN, with titles and content encrypted. Forgot it? Sign in again and reset it."
+        >
+          <PinLock />
         </Card>
       </div>
     </MotionConfig>
