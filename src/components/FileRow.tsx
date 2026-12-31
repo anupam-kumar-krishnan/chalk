@@ -302,16 +302,18 @@ export default function FileRow({
                         )}
                         {file.isOwner && (
                           <>
-                            <button
-                              onClick={() => {
-                                closeMenu();
-                                setShare(true);
-                              }}
-                              className={`${btn} w-full`}
-                            >
-                              <Icon d={icons.invite} />
-                              Share
-                            </button>
+                            {!file.isPrivate && (
+                              <button
+                                onClick={() => {
+                                  closeMenu();
+                                  setShare(true);
+                                }}
+                                className={`${btn} w-full`}
+                              >
+                                <Icon d={icons.invite} />
+                                Share
+                              </button>
+                            )}
                             <button
                               onClick={() =>
                                 update(
@@ -328,38 +330,42 @@ export default function FileRow({
                                 ? "Remove private"
                                 : "Make private"}
                             </button>
-                            <button
-                              onClick={() =>
-                                update(
-                                  { archived: !file.archived },
-                                  file.archived
-                                    ? "File restored"
-                                    : "File archived",
-                                )
-                              }
-                              className={`${btn} w-full`}
-                            >
-                              <Icon d={icons.archive} />
-                              {file.archived ? "Restore" : "Archive"}
-                            </button>
-                            <select
-                              aria-label="Move to space"
-                              value={file.folderId ?? ""}
-                              onChange={(e) =>
-                                update(
-                                  { folderId: e.target.value || null },
-                                  "File moved",
-                                )
-                              }
-                              className="my-1 w-full rounded-md border border-line bg-panel px-2 py-1.5 text-sm text-mute"
-                            >
-                              <option value="">No space</option>
-                              {folders.map((f) => (
-                                <option key={f.id} value={f.id}>
-                                  {f.name}
-                                </option>
-                              ))}
-                            </select>
+                            {!file.isPrivate && (
+                              <>
+                                <button
+                                  onClick={() =>
+                                    update(
+                                      { archived: !file.archived },
+                                      file.archived
+                                        ? "File restored"
+                                        : "File archived",
+                                    )
+                                  }
+                                  className={`${btn} w-full`}
+                                >
+                                  <Icon d={icons.archive} />
+                                  {file.archived ? "Restore" : "Archive"}
+                                </button>
+                                <select
+                                  aria-label="Move to space"
+                                  value={file.folderId ?? ""}
+                                  onChange={(e) =>
+                                    update(
+                                      { folderId: e.target.value || null },
+                                      "File moved",
+                                    )
+                                  }
+                                  className="my-1 w-full rounded-md border border-line bg-panel px-2 py-1.5 text-sm text-mute"
+                                >
+                                  <option value="">No space</option>
+                                  {folders.map((f) => (
+                                    <option key={f.id} value={f.id}>
+                                      {f.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </>
+                            )}
                             <button
                               onClick={() => setMode("delete")}
                               className={`${btn} w-full`}

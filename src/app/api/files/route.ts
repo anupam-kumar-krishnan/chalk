@@ -1,4 +1,5 @@
 import { fail, getUser, sql } from "@/lib/files";
+import { isUnlocked } from "@/lib/pin";
 
 const LIMIT = 3;
 
@@ -32,7 +33,12 @@ export async function GET() {
        or (not is_private and id in
            (select file_id from file_editors where email = ${email}))
     order by updated_at desc`;
-  return Response.json(files);
+  const open = await isUnlocked(user.id);
+  return Response.json(
+    files.map((f) =>
+      f.isPrivate && f.isOwner && !open ? { ...f, title: "Locked note" } : f,
+    ),
+  );
 }
 
 export async function POST(req: Request) {
