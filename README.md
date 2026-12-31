@@ -18,12 +18,19 @@ Chalk is an engineering **documentation** workspace that brings **technical docs
 - **Auth & Session Security:** Google and email/password sign-in, with password reset that signs out other sessions.
 - **Free Tier:** Up to 3 files per user. Pro payments are coming soon.
 
+### 🔒 _Private Notes_
+- **PIN lock:** protect private notes with a 4-digit PIN
+- **Auto lock:** notes lock after 15 minutes of inactivity, or instantly with Lock now
+- **Encrypted content:** private note content is encrypted with AES-256-GCM
+- **Brute-force protection:** 5 tries, then a 15-minute cooldown
+- **PIN reset:** reset a forgotten PIN after signing in again
+
 ## _Tech Stack_
 
 - **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, Redux Toolkit, Tiptap, Motion
 - **Real-time:** Liveblocks and Yjs
 - **Backend & Database:** Next.js Route Handlers, PostgreSQL (Neon)
-- **AI:** Anthropic Claude API
+- **AI:** Google Gemini API
 - **Auth:** Better Auth with Google OAuth and email/password
 - **Email:** Nodemailer with Gmail
 - **Deployment:** Vercel
@@ -45,7 +52,6 @@ Each file has its own Liveblocks room, and only its owner and invited editors ca
 ### _Workspace_
 
 ![Workspace](./Readme%20Assets/Workspace.jpeg)
-
 
 ## _Getting Started_
 

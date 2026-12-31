@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { Fragment, useCallback, useEffect, useState, useRef } from "react";
 import ChalkMark from "@/components/ChalkMark";
 import FileRow, {
   Icon,
@@ -15,6 +15,7 @@ import UpgradeModal from "@/components/UpgradeModal";
 import hotToast from "react-hot-toast";
 import NotificationBell from "@/components/NotificationBell";
 import FileListSkeleton from "@/components/FileListSkeleton";
+import PinGate from "@/components/PinGate";
 
 const authClient = createAuthClient();
 const FILE_LIMIT = 3;
@@ -296,9 +297,10 @@ export default function Dashboard({
 
   const visible = (files ?? [])
     .filter((f) => {
+      if (view === "private") return f.isPrivate;
+      if (f.isPrivate) return false; // private notes show nowhere else
       if (view === "archive") return f.archived;
       if (f.archived) return false;
-      if (view === "private") return f.isPrivate;
       return view === "all" || f.folderId === view;
     })
     .filter((f) => f.title.toLowerCase().includes(query.trim().toLowerCase()))
@@ -307,6 +309,8 @@ export default function Dashboard({
       const diff = Date.parse(b.updated_at) - Date.parse(a.updated_at);
       return sort === "oldest" ? -diff : diff;
     });
+
+  const Gate = view === "private" ? PinGate : Fragment;
 
   return (
     <div
@@ -409,7 +413,7 @@ export default function Dashboard({
             </div>
             <Spaces
               folders={folders}
-              files={files ?? []}
+              files={(files ?? []).filter((f) => !f.isPrivate)}
               view={children ? "" : view}
               onSelect={select}
               onCreate={createFolder}
@@ -506,6 +510,7 @@ export default function Dashboard({
                 aria-label="Sign out"
                 title="Sign out"
                 onClick={async () => {
+                  await fetch("/api/pin", { method: "DELETE" });
                   await authClient.signOut();
                   window.location.href = "/login";
                 }}
@@ -567,42 +572,45 @@ export default function Dashboard({
               </div>
             </header>
             <div className="px-4 pt-2 pb-6 md:px-8">
-              {error && (
-                <p role="alert" className="mb-3 text-sm text-pop">
-                  {error}{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError("");
-                      load();
-                    }}
-                    className="underline"
-                  >
-                    Retry
-                  </button>
-                </p>
-              )}
-              {!files && !error && <FileListSkeleton />}
-              {files && !visible.length && (
-                <p className="py-3 text-mute">
-                  {query
-                    ? "No files match your search."
-                    : view === "all"
-                      ? "No files yet. Select “New file” to start one."
-                      : "Nothing here yet."}
-                </p>
-              )}
-              <ul>
-                {visible.map((f) => (
-                  <FileRow
-                    key={f.id}
-                    file={f}
-                    folders={folders}
-                    onChange={load}
-                    toast={setToast}
-                  />
-                ))}
-              </ul>
+              <Gate>
+                {error && (
+                  <p role="alert" className="mb-3 text-sm text-pop">
+                    {error}{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError("");
+                        load();
+                      }}
+                      className="underline"
+                    >
+                      Retry
+                    </button>
+                  </p>
+                )}
+
+                {!files && !error && <FileListSkeleton />}
+                {files && !visible.length && (
+                  <p className="py-3 text-mute">
+                    {query
+                      ? "No files match your search."
+                      : view === "all"
+                        ? "No files yet. Select “New file” to start one."
+                        : "Nothing here yet."}
+                  </p>
+                )}
+                <ul>
+                  {visible.map((f) => (
+                    <FileRow
+                      key={f.id}
+                      file={f}
+                      folders={folders}
+                      onChange={load}
+                      toast={setToast}
+                    />
+                  ))}
+                </ul>
+              </Gate>
             </div>
           </>
         )}
